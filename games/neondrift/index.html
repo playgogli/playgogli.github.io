@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Drift — מרוץ דריפט ניאון</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#07060f;color:#f4f0ff;font:16px/1.4 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:grid;place-items:safe center;overflow-y:auto;padding:16px;background:radial-gradient(ellipse at 50% 30%,#2a0b4acc,#07060fee 70%);z-index:5}
+.box{width:min(620px,94vw);text-align:center;margin:auto}
+.logo{font:900 clamp(44px,10vw,92px)/.95 Orbitron,sans-serif;direction:ltr;letter-spacing:.02em;color:#fff;text-shadow:0 0 18px #ff2bd6,0 0 42px #ff2bd6aa}
+.logo b{display:block;color:#29f0ff;text-shadow:0 0 18px #29f0ff,0 0 42px #29f0ffaa}
+.tag{color:#cdbff5;margin:14px 0 22px;font-size:17px}
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tr{position:relative;border:2px solid #ffffff22;border-radius:16px;background:#ffffff08;padding:10px;cursor:pointer;color:inherit;font:inherit;min-height:44px}
+.tr canvas{position:static;width:100%;height:auto;aspect-ratio:3/2}
+.tr b{display:block;font-size:15px;margin-top:4px}
+.tr small{color:#cdbff5;font-size:13px}
+.tr[aria-pressed=true]{border-color:#29f0ff;box-shadow:0 0 0 3px #29f0ff44,0 0 22px #29f0ff55}
+.tr.lock{opacity:.45;cursor:not-allowed}
+.tr.lock::after{content:"🔒";position:absolute;top:8px;left:10px;font-size:18px}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff2bd6,#8a3bff);color:#fff;font:900 22px Rubik;cursor:pointer;box-shadow:0 0 26px #ff2bd666}
+.btn.ghost{background:#ffffff14;box-shadow:none;font-size:17px;min-height:46px;margin-top:10px;border:1px solid #ffffff2a}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:16px;color:#cdbff5;font-size:14px}
+kbd{background:#ffffff1a;border:1px solid #ffffff33;border-radius:5px;padding:1px 6px;font:700 12px Rubik}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;direction:ltr;font-family:Orbitron,sans-serif}
+.hb{position:absolute;background:#0a0818b3;border:1px solid #ffffff1f;border-radius:12px;padding:6px 12px;backdrop-filter:blur(4px)}
+#pos{top:12px;left:12px;font-size:30px;font-weight:900;color:#29f0ff}
+#pos small{font-size:15px;color:#cdbff5}
+#lap{top:12px;left:50%;transform:translateX(-50%);text-align:center;font-size:18px}
+#lap small{display:block;font:400 12px Rubik;color:#cdbff5}
+#time{top:64px;left:12px;font-size:15px}
+#drift{top:38%;left:50%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;color:#ff2bd6;text-shadow:0 0 16px #ff2bd6;background:none;border:0;opacity:0;transition:opacity .2s}
+#drift small{display:block;font-size:14px;color:#fff;text-align:center}
+#spd{bottom:14px;right:14px;font-size:34px;font-weight:900}
+#spd small{font-size:13px;color:#cdbff5}
+#nitro{bottom:18px;left:50%;transform:translateX(-50%);width:min(280px,50vw);height:14px;padding:0;overflow:hidden}
+#nitro i{display:block;height:100%;width:0;background:linear-gradient(90deg,#29f0ff,#ff2bd6);box-shadow:0 0 12px #29f0ff}
+#nitro.full{box-shadow:0 0 18px #29f0ff}
+#mm{top:64px;right:12px;padding:4px}
+#count{top:40%;left:50%;transform:translate(-50%,-50%);font-size:110px;font-weight:900;color:#fff;text-shadow:0 0 30px #ff2bd6;background:none;border:0}
+#msg{top:24%;left:50%;transform:translateX(-50%);font:700 20px Rubik;opacity:0;transition:opacity .3s;white-space:nowrap}
+.touch{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:10px;direction:ltr}
+.touch button{width:66px;height:66px;border-radius:50%;border:2px solid #ffffff44;background:#ffffff18;color:#fff;font:900 22px Rubik;touch-action:none}
+#bD,#bN{font:900 13px Orbitron}#bN{border-color:#29f0ff;color:#29f0ff}
+@media(pointer:coarse){#spd{bottom:auto;top:110px;left:12px;right:auto;font-size:22px}#nitro{bottom:auto;top:64px}}
+.touch button.on{background:#29f0ff55}
+#tl{left:14px}#tr{right:14px}
+#res table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:17px}
+#res td{padding:8px;border-bottom:1px solid #ffffff1a;text-align:start}
+#res tr.me td{color:#29f0ff;font-weight:700}
+#mute{position:fixed;top:12px;right:12px;z-index:6;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff2a;background:#0a0818b3;color:#fff;font-size:20px;cursor:pointer}
+#pausebtn{position:fixed;top:12px;right:64px;z-index:6;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff2a;background:#0a0818b3;color:#fff;font-size:18px;cursor:pointer}
+@media(max-width:600px){.tracks{grid-template-columns:1fr 1fr 1fr;gap:6px}.tr{padding:6px}.tr small{display:none}#mm{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hb" id="pos">1<small>/4</small></div>
+  <div class="hb" id="lap">1/3<small>הקפה</small></div>
+  <div class="hb" id="time">0:00.00</div>
+  <div class="hb" id="drift"></div>
+  <div class="hb" id="spd">0<small> קמ"ש</small></div>
+  <div class="hb" id="nitro"><i></i></div>
+  <canvas class="hb" id="mm" width="150" height="100"></canvas>
+  <div class="hb" id="count"></div>
+  <div class="hb" id="msg"></div>
+</div>
+<button id="pausebtn" class="hidden" aria-label="השהיה">❚❚</button>
+<button id="mute" aria-label="השתקה">🔊</button>
+
+<div class="touch hidden" id="tl"><button id="bL" aria-label="שמאלה">◀</button><button id="bR" aria-label="ימינה">▶</button></div>
+<div class="touch hidden" id="tr"><button id="bB" aria-label="ברקס">▼</button><button id="bD" aria-label="דריפט">DRIFT</button><button id="bN" aria-label="ניטרו">N₂O</button><button id="bG" class="hidden" aria-label="גז">▲</button></div>
+
+<div class="screen" id="menu">
+  <div class="box">
+    <div class="logo">NEON<b>DRIFT</b></div>
+    <p class="tag">דריפט ממלא את הניטרו. ניטרו מנצח מרוצים. 3 הקפות, 3 יריבים.</p>
+    <div class="tracks" id="tracks"></div>
+    <button class="btn" id="go">למרוץ!</button>
+    <div class="keys">
+      <span><kbd>↑</kbd>/<kbd>W</kbd> גז</span><span><kbd>↓</kbd>/<kbd>S</kbd> ברקס</span>
+      <span><kbd>←</kbd><kbd>→</kbd> היגוי</span><span><kbd>רווח</kbd> דריפט</span><span><kbd>Shift</kbd> ניטרו</span><span><kbd>P</kbd> השהיה</span>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="res">
+  <div class="box">
+    <div class="logo" id="resTitle" style="font-size:clamp(36px,8vw,64px)"></div>
+    <p class="tag" id="resSub"></p>
+    <table id="resTable"></table>
+    <button class="btn" id="again">שוב!</button>
+    <button class="btn ghost" id="next">המסלול הבא</button>
+    <button class="btn ghost" id="toMenu">בחירת מסלול</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="pause">
+  <div class="box">
+    <div class="logo" style="font-size:52px">PAUSE</div>
+    <button class="btn" id="resume" style="margin-top:20px">המשך</button>
+    <button class="btn ghost" id="quit">יציאה לתפריט</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

@@ -39,7 +39,9 @@
   // ---- דפים ----
   function home() {
     renderCats(null);
-    const hot = [...LOCAL.filter(g => g.featured), ...EXT.filter(g => g.hot), ...LOCAL.filter(g => g.hot && !g.featured)];
+    // קודם המשחקים המקוריים של גוגלי, אחריהם הבחירות מהרשת
+    const mine = LOCAL.filter(g => g.author === "gogli");
+    const hot = [...mine, ...EXT.filter(g => g.hot), ...LOCAL.filter(g => g.hot && g.author !== "gogli")];
     const feat = ALL.find(g => g.featured) || hot[Math.floor(Date.now() / 864e5) % (hot.length || 1)] || ALL[0];
     const r = recent().map(id => byId[id]);
     const f = favs().map(id => byId[id]);

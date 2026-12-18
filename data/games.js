@@ -17,6 +17,45 @@ window.GOGLI_GAMES = [
     featured: true
   },
   {
+    id: "neondrift",
+    title: "Neon Drift",
+    cat: "מרוצים",
+    src: "games/neondrift/index.html",
+    thumb: "thumbs/neondrift.jpg",
+    desc: "מרוץ דריפט ניאון מלמעלה: דריפטים ממלאים את הניטרו, ניטרו מנצח מרוצים. 3 יריבים, 3 הקפות ו-3 מסלולים שנפתחים. משחק מקורי של גוגלי!",
+    keys: "חיצים או WASD · רווח דריפט · Shift ניטרו · בנייד: כפתורים על המסך",
+    author: "gogli",
+    license: "משחק מקורי של gogli",
+    repo: "https://github.com/playgogli/playgogli.github.io/tree/main/games/neondrift",
+    hot: true
+  },
+  {
+    id: "gravityflip",
+    title: "Gravity Flip",
+    cat: "קליל",
+    src: "games/gravityflip/index.html",
+    thumb: "thumbs/gravityflip.jpg",
+    desc: "אין קפיצות — רק היפוך כוח המשיכה בין הרצפה לתקרה. חורים, קוצים ומסורים, והמהירות רק עולה. כמה רחוק תגיעו? משחק מקורי של גוגלי!",
+    keys: "רווח, חץ למעלה, קליק או נגיעה במסך — היפוך",
+    author: "gogli",
+    license: "משחק מקורי של gogli",
+    repo: "https://github.com/playgogli/playgogli.github.io/tree/main/games/gravityflip",
+    hot: true
+  },
+  {
+    id: "sumoblobs",
+    title: "Sumo Blobs",
+    cat: "שני שחקנים",
+    src: "games/sumoblobs/index.html",
+    thumb: "thumbs/sumoblobs.jpg",
+    desc: "קרב סומו בין בלובים של ג'לי על זירה שמתכווצת. דוחפים את היריב החוצה, תופסים בונוסים — ראשון ל-5. נגד המחשב או 2 שחקנים על מקלדת אחת. משחק מקורי של גוגלי!",
+    keys: "ורוד: WASD + רווח לדאש · ירוק: חיצים + Enter · בנייד: ג'ויסטיק וכפתור דאש",
+    author: "gogli",
+    license: "משחק מקורי של gogli",
+    repo: "https://github.com/playgogli/playgogli.github.io/tree/main/games/sumoblobs",
+    hot: true
+  },
+  {
     id: "2048",
     title: "2048",
     cat: "חשיבה",
