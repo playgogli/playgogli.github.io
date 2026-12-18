@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://playgogli.github.io/sitemap.xml

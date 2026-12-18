@@ -100,3 +100,9 @@ scripts/update-games.mjs  מושך משחקים מ-GameMonetize
 - [MDN — הפצת משחקים](https://developer.mozilla.org/en-US/docs/Games/Publishing_games/Game_distribution)
 - [Gamezop — הטמעת משחקי HTML5 באתר](https://business.gamezop.com/blog/how-to-embed-html5-games-in-website)
 - [Gamezop — משחקי iframe](https://business.gamezop.com/blog/iframe-games)
+
+## להופיע בגוגל (SEO)
+
+- לכל משחק יש דף משלו: `play/<id>/` עם כותרת, תיאור ותמונה. הדפים נבנים ע"י `node scripts/build-pages.mjs`
+  (להריץ אחרי כל `update-games.mjs`). הסקריפט גם יוצר `sitemap.xml` ו-`robots.txt`.
+- רושמים את האתר ב-[Google Search Console](https://search.google.com/search-console) ושולחים את `https://playgogli.github.io/sitemap.xml`.

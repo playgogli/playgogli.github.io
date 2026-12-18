@@ -24,7 +24,9 @@
   const thumb = g => g.thumb
     ? `<img src="${esc(g.thumb)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.dataset.t,style:'background:'+this.dataset.c}))" data-t="${esc(g.title[0])}" data-c="${COLORS[g.title.length % COLORS.length]}">`
     : `<div class="ph" style="background:${COLORS[g.title.length % COLORS.length]}">${esc(g.title[0])}</div>`;
-  const tile = (g, big) => `<a class="tile${big ? " big" : ""}" href="#game/${encodeURIComponent(g.id)}" title="${esc(g.title)}">
+  // לכל משחק יש דף אמיתי (play/<id>/) — ככה גוגל יכול למצוא ולהציג כל משחק בנפרד
+  const link = g => `play/${encodeURIComponent(g.id)}/`;
+  const tile = (g, big) => `<a class="tile${big ? " big" : ""}" href="${link(g)}" title="${esc(g.title)}">
       ${thumb(g)}${g.hot ? '<i class="tag">חם</i>' : ""}<span>${esc(g.title)}</span></a>`;
   const row = (title, list, note = "", bigFirst = false) => list.length ? `<section class="row"><h2>${esc(title)}${note ? ` <small>${note}</small>` : ""}</h2>
       <div class="grid">${list.map((g, i) => tile(g, bigFirst && i % 7 === 0)).join("")}</div></section>` : "";
@@ -44,12 +46,12 @@
     view.innerHTML = `<div class="wrap">
       <div class="hero">
         <div>
-          <h1>לוחצים. משחקים. זהו.</h1>
-          <p>${ALL.length} משחקים חינמיים — מרוצים, יריות, ספורט, משחקי שני שחקנים ועוד — שרצים ישר בדפדפן — במחשב, בטאבלט ובטלפון. בלי הורדות ובלי הרשמה.</p>
-          <a class="btn" href="#game/${encodeURIComponent(feat.id)}">שחקו ב-${esc(feat.title)}</a>
+          <h1>גוגלי — משחקים בחינם.<br>לוחצים ומשחקים.</h1>
+          <p>גוגלי (gogli) הוא אתר משחקים עם ${ALL.length} משחקים חינמיים — מרוצים, יריות, ספורט, משחקי שני שחקנים ועוד — שרצים ישר בדפדפן — במחשב, בטאבלט ובטלפון. בלי הורדות ובלי הרשמה.</p>
+          <a class="btn" href="${link(feat)}">שחקו ב-${esc(feat.title)}</a>
           <a class="btn ghost" href="#random">משחק אקראי</a>
         </div>
-        <a class="feature" href="#game/${encodeURIComponent(feat.id)}">${thumb(feat)}<b>${esc(feat.title)}</b></a>
+        <a class="feature" href="${link(feat)}">${thumb(feat)}<b>${esc(feat.title)}</b></a>
       </div>
       ${row("המשכתם לשחק", r)}
       ${row("המועדפים שלכם", f)}
@@ -83,7 +85,7 @@
     const g = byId[id];
     if (!g) return notFound();
     renderCats(g.cat);
-    document.title = `${g.title} — שחקו בחינם ב-gogli`;
+    document.title = `${g.title} — שחקו בחינם בגוגלי (gogli)`;
     const more = [...ALL.filter(x => x.cat === g.cat && x.id !== g.id), ...ALL.filter(x => x.cat !== g.cat)].slice(0, 10);
     const fav = favs().includes(g.id);
     view.innerHTML = `<div class="wrap"><div class="play">
@@ -157,7 +159,7 @@
       <p>האתר נוצר ומנוהל ע"י נבו גיטלמן ואיב גיטלמן. לפניות: <a href="mailto:shulathedog@muse.ai">shulathedog@muse.ai</a>.</p>
       <p>כל המשחקים באתר שייכים ליוצרים שלהם. משחקי קוד פתוח מופצים לפי הרישיון המקורי שלהם, וקובץ הרישיון נמצא בתיקייה של כל משחק.</p>
       <table><thead><tr><th>משחק</th><th>יוצר</th><th>רישיון</th></tr></thead><tbody>
-      ${LOCAL.map(g => `<tr><td><a href="#game/${encodeURIComponent(g.id)}">${esc(g.title)}</a></td><td><a href="${esc(g.repo)}" target="_blank" rel="noopener">${esc(g.author)}</a></td><td>${esc(g.license)}</td></tr>`).join("")}
+      ${LOCAL.map(g => `<tr><td><a href="${link(g)}">${esc(g.title)}</a></td><td><a href="${esc(g.repo)}" target="_blank" rel="noopener">${esc(g.author)}</a></td><td>${esc(g.license)}</td></tr>`).join("")}
       </tbody></table>
       ${EXT.length ? `<p>בנוסף, ${EXT.length} משחקים מוטמעים מ-<a href="https://gamemonetize.com" target="_blank" rel="noopener">GameMonetize</a> ונשארים על השרתים שלה.</p>` : ""}
     </article></div>`;
@@ -182,10 +184,12 @@
     view.innerHTML = `<div class="wrap"><section class="row"><div class="empty">המשחק הזה לא נמצא. <a href="#">לכל המשחקים</a></div></section></div>`;
   }
 
-  // ---- ניתוב לפי ה-hash ----
+  // ---- ניתוב: דפי משחק אמיתיים (play/<id>/) או לפי ה-hash ----
   function route() {
-    document.title = "gogli — משחקים בחינם בדפדפן";
+    document.title = "גוגלי gogli — משחקים בחינם | אתר משחקים אונליין";
     const h = decodeURIComponent(location.hash.slice(1));
+    const page = location.pathname.match(/\/play\/([^/]+)\/?$/);
+    if (!h && page) { game(decodeURIComponent(page[1])); scrollTo(0, 0); return; }
     if (h === "random") { location.replace("#game/" + encodeURIComponent(ALL[Math.floor(Math.random() * ALL.length)].id)); return; }
     if (h.startsWith("game/")) game(h.slice(5));
     else if (h.startsWith("cat/")) category(h.slice(4));
