@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitelRoyale — משחק יריות 5 נגד 5 בדפדפן</title>
+<meta name="description" content="GitelRoyale: משחק יריות בגוף ראשון בדפדפן. 5 נגד 5 בנמל גיטל, סיבובים, קניית נשקים ובוטים חכמים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- טעינה -->
+<div id="loading" class="screen">
+  <div class="logo">GITEL<b>ROYALE</b></div>
+  <div class="bar"><i id="loadbar"></i></div>
+  <p id="loadtxt">טוען את נמל גיטל…</p>
+</div>
+
+<!-- תפריט ראשי -->
+<div id="menu" class="screen hidden">
+  <div class="menu-box">
+    <div class="logo">GITEL<b>ROYALE</b></div>
+    <p class="tag">5 נגד 5 · נמל גיטל · ראשון ל-8 ניצחונות</p>
+    <button class="big" id="play">שחקו</button>
+    <div class="row">
+      <span>קושי:</span>
+      <div class="seg" id="diff">
+        <button data-v="easy">קל</button><button data-v="normal">רגיל</button><button data-v="hard">קשה</button>
+      </div>
+    </div>
+    <details>
+      <summary>הגדרות</summary>
+      <label>רגישות עכבר <input type="range" id="sens" min="0.3" max="4" step="0.05"><output id="sensv"></output></label>
+      <label>שדה ראייה <input type="range" id="fov" min="70" max="105" step="1"><output id="fovv"></output></label>
+      <label>עוצמת קול <input type="range" id="vol" min="0" max="1" step="0.05"><output id="volv"></output></label>
+    </details>
+    <div class="keys">
+      <div><kbd>W A S D</kbd> תנועה</div><div><kbd>עכבר</kbd> כיוון וירי</div>
+      <div><kbd>קליק ימני</kbd> כוונת (צלף)</div><div><kbd>R</kbd> טעינה</div>
+      <div><kbd>רווח</kbd> קפיצה</div><div><kbd>Ctrl</kbd>/<kbd>C</kbd> כריעה</div>
+      <div><kbd>Shift</kbd> הליכה שקטה</div><div><kbd>1</kbd>/<kbd>2</kbd>/<kbd>Q</kbd> החלפת נשק</div>
+      <div><kbd>B</kbd> קנייה</div><div><kbd>Tab</kbd> טבלת ניקוד</div>
+    </div>
+    <p class="note" id="mobileNote" hidden>המשחק מיועד למחשב עם מקלדת ועכבר.</p>
+    <a class="back" href="../../" target="_top">← חזרה לגוגלי</a>
+  </div>
+</div>
+
+<!-- השהיה -->
+<div id="pause" class="screen hidden">
+  <div class="menu-box small">
+    <h2>המשחק מושהה</h2>
+    <button class="big" id="resume">המשך</button>
+    <button id="quit">יציאה לתפריט</button>
+  </div>
+</div>
+
+<!-- תצוגת משחק -->
+<div id="hud" class="hidden">
+  <canvas id="minimap" width="190" height="142"></canvas>
+  <div id="top">
+    <div class="team r"><b id="scoreR">0</b><span id="aliveR"></span></div>
+    <div id="timer">1:55</div>
+    <div class="team b"><span id="aliveB"></span><b id="scoreB">0</b></div>
+  </div>
+  <div id="feed"></div>
+  <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+  <div id="hit"></div>
+  <div id="dmgdir"></div>
+  <div id="vign"></div>
+  <div id="scope"></div>
+  <div id="banner"></div>
+  <div id="center"></div>
+  <div id="bl">
+    <div id="money">$800</div>
+    <div class="vit"><span class="ic">✚</span><b id="hp">100</b><span class="ic arm">⛨</span><b id="armor">0</b></div>
+  </div>
+  <div id="br">
+    <div id="wname">VIPER-9</div>
+    <div id="ammo"><b id="mag">13</b><span>/</span><span id="res">52</span></div>
+  </div>
+  <div id="spec"></div>
+</div>
+
+<!-- קנייה -->
+<div id="buy" class="hidden">
+  <h2>קנייה <small>לחצו על המספר · B לסגירה</small></h2>
+  <div id="buylist"></div>
+</div>
+
+<!-- טבלת ניקוד -->
+<div id="board" class="hidden"></div>
+
+<!-- סוף משחק -->
+<div id="over" class="screen hidden">
+  <div class="menu-box">
+    <h1 id="overTitle"></h1>
+    <p id="overScore" class="tag"></p>
+    <div id="overBoard"></div>
+    <button class="big" id="again">משחק חדש</button>
+    <button id="toMenu">תפריט ראשי</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

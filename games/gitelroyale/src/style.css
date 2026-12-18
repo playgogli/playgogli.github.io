@@ -1,0 +1,106 @@
+:root{--acc:#ff7a1a;--red:#ff5a4a;--blue:#4f9dff;--panel:rgba(12,14,18,.72);--ink:#f2efe8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+kbd{display:inline-block;min-width:1.6em;padding:1px 6px;border-radius:5px;background:#ffffff1a;border:1px solid #ffffff33;font:600 13px Rubik;text-align:center}
+
+/* מסכים */
+.screen{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(ellipse at center,#0b0d1055,#0b0d10dd)}
+#loading{background:#0b0d10}
+.logo{font:400 clamp(44px,8vw,92px)/1 "Russo One",Rubik,sans-serif;letter-spacing:.02em;direction:ltr;text-align:center;color:#fff;text-shadow:0 4px 0 #0008}
+.logo b{font-weight:400;color:var(--acc)}
+.bar{width:min(420px,80vw);height:10px;border-radius:9px;background:#ffffff1a;margin:26px auto 10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#loading p{text-align:center;color:#cfc8bb}
+.menu-box{width:min(560px,92vw);background:var(--panel);backdrop-filter:blur(10px);border:1px solid #ffffff22;border-radius:22px;padding:28px clamp(18px,4vw,36px);text-align:center;box-shadow:0 30px 80px #000a}
+.menu-box.small{width:min(380px,92vw)}
+.tag{color:#d8d2c6;margin:8px 0 22px;font-size:17px}
+button.big{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:var(--acc);color:#140b03;font:900 24px Rubik;margin:10px 0;box-shadow:0 6px 0 #9a420a;transition:transform .08s}
+button.big:active{transform:translateY(4px);box-shadow:0 2px 0 #9a420a}
+.menu-box>button:not(.big){width:100%;min-height:46px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff10;margin-top:8px;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;justify-content:center;margin:14px 0}
+.seg{display:flex;background:#ffffff12;border-radius:12px;padding:4px}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:600;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#140b03}
+details{text-align:start;margin:10px 0;background:#ffffff0c;border-radius:12px;padding:8px 14px}
+summary{cursor:pointer;font-weight:600;min-height:32px;line-height:32px}
+details label{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0}
+input[type=range]{accent-color:var(--acc);width:100%}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;text-align:start;font-size:14px;color:#d6d0c4;margin-top:16px}
+.note{color:#ffb080}
+.back{display:inline-block;margin-top:16px;color:#cfc8bb}
+#over h1{font:400 44px "Russo One",Rubik;margin:0}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;text-shadow:0 2px 3px #000c}
+#minimap{position:absolute;top:14px;left:14px;border-radius:10px;background:#0009;border:1px solid #ffffff2a}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;direction:ltr}
+#top .team{display:flex;align-items:center;gap:8px;background:var(--panel);padding:6px 12px;border-radius:10px}
+#top .team b{font:400 26px "Russo One";min-width:1.2em;text-align:center}
+#top .r b{color:var(--red)} #top .b b{color:var(--blue)}
+#top .team span{display:flex;gap:3px}
+#top .team span i{width:8px;height:18px;border-radius:2px;background:currentColor;opacity:.9}
+#top .team span i.d{opacity:.2}
+#top .r span{color:var(--red)} #top .b span{color:var(--blue)}
+#timer{font:400 26px "Russo One";background:var(--panel);padding:6px 16px;border-radius:10px;min-width:96px;text-align:center}
+#timer.low{color:#ff6a5a}
+#feed{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:5px;align-items:flex-end;direction:ltr}
+#feed div{background:var(--panel);padding:4px 10px;border-radius:8px;font-size:14px;font-weight:600;animation:fin .2s}
+#feed div.me{outline:2px solid #ff7a1acc}
+#feed .w{color:#cfc8bb;font-weight:400;margin:0 6px;font-size:12px}
+@keyframes fin{from{transform:translateX(20px);opacity:0}}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:#7dff9a;box-shadow:0 0 0 1px #000a}
+#cross .t,#cross .b{width:2px;height:9px;left:-1px}
+#cross .l,#cross .r{height:2px;width:9px;top:-1px}
+#hit{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;opacity:0}
+#hit::before,#hit::after{content:"";position:absolute;left:14px;top:-2px;width:2px;height:34px;background:#fff;transform:rotate(45deg);clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+#hit::after{transform:rotate(-45deg)}
+#hit.hs::before,#hit.hs::after{background:#ff4a3a}
+#dmgdir{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;border-radius:50%;border-top:7px solid #ff2a1a;opacity:0;filter:blur(1px)}
+#vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,#a0000088);opacity:0;transition:opacity .2s}
+#scope{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at center,transparent 0 33vmin,#000 33.3vmin)}
+#scope::before,#scope::after{content:"";position:absolute;background:#000}
+#scope::before{left:0;right:0;top:50%;height:2px;margin-top:-1px}
+#scope::after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
+#banner{position:absolute;top:22%;left:50%;transform:translateX(-50%);font:400 clamp(28px,5vw,52px) "Russo One",Rubik;text-align:center;opacity:0;transition:opacity .3s;white-space:nowrap}
+#banner small{display:block;font:600 18px Rubik;color:#e6dfd2}
+#center{position:absolute;top:60%;left:50%;transform:translateX(-50%);font-weight:600;font-size:18px;background:var(--panel);padding:6px 14px;border-radius:10px;opacity:0}
+#bl{position:absolute;bottom:16px;left:16px;direction:ltr}
+#money{font:400 24px "Russo One";color:#9cff8a;margin-bottom:6px}
+.vit{display:flex;align-items:center;gap:8px;background:var(--panel);padding:8px 14px;border-radius:12px}
+.vit b{font:400 34px "Russo One";min-width:2.2ch}
+.vit .ic{font-size:22px;color:#fff}
+.vit .arm{color:#8fc3ff;margin-left:10px}
+#br{position:absolute;bottom:16px;right:16px;text-align:right;direction:ltr}
+#wname{font:600 14px Rubik;color:#d8d2c6;letter-spacing:.06em}
+#ammo{background:var(--panel);padding:8px 14px;border-radius:12px;font:400 22px "Russo One"}
+#ammo b{font:400 38px "Russo One"}
+#ammo b.low{color:#ff6a5a}
+#spec{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:var(--panel);padding:6px 14px;border-radius:10px;font-weight:600;display:none}
+
+/* קנייה */
+#buy{position:fixed;inset:auto 0 0 0;top:50%;transform:translateY(-50%);margin:auto;width:min(760px,94vw);height:max-content;z-index:8;background:var(--panel);backdrop-filter:blur(8px);border:1px solid #ffffff26;border-radius:18px;padding:18px}
+#buy h2{margin:0 0 12px;font-size:22px}
+#buy small{font-size:14px;color:#cfc8bb;font-weight:400;margin-inline-start:8px}
+#buylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.bi{background:#ffffff0d;border:1px solid #ffffff22;border-radius:12px;padding:10px;text-align:start;position:relative}
+.bi .k{position:absolute;top:8px;left:8px;font:400 18px "Russo One";color:var(--acc)}
+.bi b{display:block;font:400 16px "Russo One";margin-top:18px;direction:ltr;text-align:right}
+.bi .p{color:#9cff8a;font-weight:600}
+.bi .s{font-size:12px;color:#cfc8bb}
+.bi.no{opacity:.4}
+.bi.own{border-color:var(--acc)}
+
+/* טבלה */
+#board{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:min(720px,94vw);background:var(--panel);backdrop-filter:blur(8px);border-radius:16px;padding:16px;direction:rtl}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:6px 8px;text-align:start;border-bottom:1px solid #ffffff18}
+th{color:#cfc8bb;font-weight:600}
+tr.me td{color:var(--acc);font-weight:600}
+tr.dead td{opacity:.45}
+.tr td:first-child{border-inline-start:4px solid var(--red)} .tb td:first-child{border-inline-start:4px solid var(--blue)}
+#overBoard{margin:12px 0;max-height:46vh;overflow:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

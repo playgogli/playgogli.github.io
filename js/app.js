@@ -39,8 +39,8 @@
   // ---- דפים ----
   function home() {
     renderCats(null);
-    const hot = [...EXT.filter(g => g.hot), ...LOCAL.filter(g => g.hot)];
-    const feat = hot[Math.floor(Date.now() / 864e5) % (hot.length || 1)] || ALL[0];
+    const hot = [...LOCAL.filter(g => g.featured), ...EXT.filter(g => g.hot), ...LOCAL.filter(g => g.hot && !g.featured)];
+    const feat = ALL.find(g => g.featured) || hot[Math.floor(Date.now() / 864e5) % (hot.length || 1)] || ALL[0];
     const r = recent().map(id => byId[id]);
     const f = favs().map(id => byId[id]);
     view.innerHTML = `<div class="wrap">

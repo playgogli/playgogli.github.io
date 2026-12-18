@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>viewer</title>
+<style>body{margin:0;background:#8a9aa8}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+</head><body>
+<script type="module">
+// כלי פיתוח: מציג קובץ GLB מכמה זוויות (בשביל בדיקת המודלים)
+import * as THREE from "three";
+import { GLTFLoader } from "../vendor/jsm/loaders/GLTFLoader.js";
+const q = new URLSearchParams(location.search);
+const f = q.get("f"), dist = +(q.get("d") || 3), ty = +(q.get("y") || 0.5), az = +(q.get("a") || 35), el = +(q.get("e") || 20);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x9fb3c4); s.fog = new THREE.Fog(0x9fb3c4, 60, 260);
+s.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a5a48, 1.2));
+const sun = new THREE.DirectionalLight(0xffe2b8, 2.6); sun.position.set(-30, 50, 20); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, far: 200 });
+s.add(sun);
+const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.01, 500);
+const a = az * Math.PI / 180, e = el * Math.PI / 180;
+cam.position.set(Math.sin(a) * Math.cos(e) * dist, ty + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist);
+cam.lookAt(0, ty, 0);
+new GLTFLoader().load(f, g => {
+  g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  if (q.get("only")) g.scene.children.forEach(c => c.visible = c.name === q.get("only"));
+  if (q.get("spread")) g.scene.children.forEach((c, i) => c.position.z = (i - 1.5) * +q.get("spread"));
+  s.add(g.scene);
+  r.render(s, cam); document.title = "ready";
+}, undefined, err => { document.title = "error " + err; });
+</script></body></html>

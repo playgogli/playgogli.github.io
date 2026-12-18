@@ -3,6 +3,20 @@
 // כדי להוסיף משחק: מעתיקים את התיקייה שלו ל-games/ ומוסיפים כאן שורה.
 window.GOGLI_GAMES = [
   {
+    id: "gitelroyale",
+    title: "GitelRoyale",
+    cat: "יריות",
+    src: "games/gitelroyale/index.html",
+    thumb: "thumbs/gitelroyale.jpg",
+    desc: "משחק יריות בגוף ראשון 5 נגד 5 בנמל גיטל: סיבובים, קניית נשקים, צלף, שריון ובוטים חכמים. ראשון ל-8 ניצחונות. משחק מקורי של גוגלי!",
+    keys: "WASD תנועה · עכבר כיוון וירי · קליק ימני כוונת · R טעינה · B קנייה · Tab ניקוד · Ctrl כריעה",
+    author: "gogli",
+    license: "משחק מקורי של gogli",
+    repo: "https://github.com/playgogli/playgogli.github.io/tree/main/games/gitelroyale",
+    hot: true,
+    featured: true
+  },
+  {
     id: "2048",
     title: "2048",
     cat: "חשיבה",
