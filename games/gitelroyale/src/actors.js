@@ -120,7 +120,7 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 export class Bot extends Actor {
   constructor(name, team, game) {
     super(name, team, false);
-    this.game = game;
+    this.game = game; this.isBot = true;
     this.view = new SoldierView(game.assets.soldier, game.assets.weapons, team);
     game.scene.add(this.view.root);
     this.path = null; this.pi = 0; this.goal = null; this.state = "move";
@@ -331,4 +331,45 @@ export class Bot extends Actor {
     this.reloadT = WEAPONS[this.current].reload;
   }
   die() { this.alive = false; this.target = null; }
+  dispose() { this.game.scene.remove(this.view.root); }
+}
+
+// שחקן מרוחק (חבר ברשת, או בוט אצל מי שלא מארח): מקבל מצב מהרשת ומחליק אליו
+export class RemoteActor extends Actor {
+  constructor(name, team, game, isBot = false) {
+    super(name, team, false);
+    this.game = game; this.remote = true; this.isBot = isBot;
+    this.view = new SoldierView(game.assets.soldier, game.assets.weapons, team);
+    game.scene.add(this.view.root);
+    this.tgt = new THREE.Vector3(); this.tYaw = 0; this.tPitch = 0; this.speed = 0;
+    this.view.root.visible = false;
+  }
+  // s = [x, y, z, yaw, pitch, crouch, weapon]
+  setNet(s, snap = false) {
+    this.tgt.set(s[0], s[1], s[2]); this.tYaw = s[3]; this.tPitch = s[4]; this.crouch = !!s[5];
+    if (s[6] && s[6] !== this.current && WEAPONS[s[6]]) { this.current = s[6]; this.view.setGun(s[6]); }
+    if (snap) { this.pos.copy(this.tgt); this.yaw = this.tYaw; this.pitch = this.tPitch; }
+  }
+  update(dt) {
+    if (this.alive) {
+      const before = this.pos.clone();
+      this.pos.lerp(this.tgt, Math.min(1, dt * 14));
+      if (this.pos.distanceTo(this.tgt) > 4) this.pos.copy(this.tgt);
+      this.yaw += ((((this.tYaw - this.yaw) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 16);
+      this.pitch += (this.tPitch - this.pitch) * Math.min(1, dt * 16);
+      const sp = before.distanceTo(this.pos) / Math.max(dt, 1e-3);
+      this.speed += (sp - this.speed) * Math.min(1, dt * 8);
+      this.stepAcc = (this.stepAcc || 0) + this.speed * dt;
+      if (this.stepAcc > 2.2) { this.stepAcc = 0; this.game.sound3d("step", this.pos); }
+    }
+    if (this.view.gunId !== this.current) this.view.setGun(this.current);
+    this.view.root.visible = true;
+    this.view.update(this, dt, this.alive ? this.speed : 0);
+  }
+  spawnAt(x, z, yaw) {
+    this.alive = true; this.hp = 100; this.view.fall = 0;
+    this.setNet([x, 0, z, yaw, 0, 0, this.current], true);
+  }
+  die() { this.alive = false; }
+  dispose() { this.game.scene.remove(this.view.root); }
 }

@@ -26,7 +26,9 @@
   <div class="menu-box">
     <div class="logo">GITEL<b>ROYALE</b></div>
     <p class="tag">5 נגד 5 · נמל גיטל · ראשון ל-8 ניצחונות</p>
-    <button class="big" id="play">שחקו</button>
+    <label class="name">השם שלכם <input id="pname" maxlength="16" placeholder="למשל: Shadow" autocomplete="off"></label>
+    <button class="big" id="play">שחקו נגד בוטים</button>
+    <button class="big alt" id="onlineBtn">משחק עם חברים (אונליין)</button>
     <div class="row">
       <span>קושי:</span>
       <div class="seg" id="diff">
@@ -48,6 +50,37 @@
     </div>
     <p class="note" id="mobileNote" hidden>המשחק מיועד למחשב עם מקלדת ועכבר.</p>
     <a class="back" href="../../" target="_top">← חזרה לגוגלי</a>
+  </div>
+</div>
+
+<!-- אונליין -->
+<div id="online" class="screen hidden">
+  <div class="menu-box">
+    <h2>משחק עם חברים</h2>
+    <div id="onlineStart">
+      <p class="tag">אחד יוצר חדר ושולח לחברים את הקוד. כולם משחקים יחד — המקומות הריקים מתמלאים בבוטים.</p>
+      <button class="big" id="create">צור חדר</button>
+      <div class="joinrow">
+        <input id="joinCode" maxlength="5" placeholder="קוד חדר" autocomplete="off" spellcheck="false">
+        <button id="join">הצטרפות</button>
+      </div>
+      <button id="onlineBack" class="plain">חזרה</button>
+    </div>
+    <div id="lobbyBox" class="hidden">
+      <p class="tag" id="lobbyStatus"></p>
+      <div class="code">קוד החדר: <b id="roomCode">…</b></div>
+      <div class="link"><button id="copyLink">העתקת קישור</button><code id="roomLink"></code></div>
+      <div class="teams">
+        <div class="tcol r"><h3>פושטים</h3><ul id="lobbyR"></ul></div>
+        <div class="tcol b"><h3>שומרים</h3><ul id="lobbyW"></ul></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="fill"> למלא מקומות ריקים בבוטים (עד 5 בכל קבוצה)</label>
+      <button id="switchTeam" class="plain">החלפת קבוצה</button>
+      <button class="big" id="startOnline">התחלת משחק</button>
+      <p id="waitHost" class="tag">מחכים שהמארח יתחיל…</p>
+      <button id="leaveLobby" class="plain">יציאה מהחדר</button>
+    </div>
+    <p id="lobbyErr" class="err" hidden></p>
   </div>
 </div>
 
@@ -107,6 +140,7 @@
   </div>
 </div>
 
+<script src="vendor/peerjs.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

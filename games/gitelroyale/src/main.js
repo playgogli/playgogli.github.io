@@ -4,14 +4,15 @@ import { RoomEnvironment } from "../vendor/jsm/environments/RoomEnvironment.js";
 import { World } from "./world.js";
 import { Audio } from "./audio.js";
 import { WEAPONS, ARMOR_PRICE, damage, Viewmodel, Effects } from "./weapons.js";
-import { Actor, Bot, TEAM } from "./actors.js";
+import { Actor, Bot, RemoteActor, TEAM } from "./actors.js";
+import { Net, newCode, cleanCode } from "./net.js";
 
 const $ = s => document.querySelector(s);
 const WIN_ROUNDS = 8, ROUND_TIME = 115, FREEZE = 7, END_TIME = 5;
 const NAMES = { raiders: ["Falcon", "Ziv", "Rex", "Orion"], wardens: ["Kobra", "Atlas", "Nomad", "Ghost", "Bishop"] };
 
 // ---------------- הגדרות ----------------
-const settings = Object.assign({ sens: 1.6, fov: 85, vol: 0.7, difficulty: "normal" },
+const settings = Object.assign({ sens: 1.6, fov: 85, vol: 0.7, difficulty: "normal", name: "", fill: true },
   (() => { try { return JSON.parse(localStorage.getItem("gitel:settings")) || {}; } catch { return {}; } })());
 const saveSettings = () => { try { localStorage.setItem("gitel:settings", JSON.stringify(settings)); } catch {} };
 
@@ -68,8 +69,9 @@ const loadGLB = u => new Promise((res, rej) => loader.load(u, res, ev => {
 const audio = new Audio(); audio.setVolume(settings.vol);
 const game = {
   scene, settings, actors: [], phase: "menu", round: 0, score: { raiders: 0, wardens: 0 }, lossStreak: { raiders: 0, wardens: 0 },
-  timer: 0, assets: {}, paused: true,
+  timer: 0, assets: {}, paused: true, mode: "solo", byId: {}, net: null,
 };
+const online = () => game.mode !== "solo";
 
 (async function load() {
   try {
@@ -106,18 +108,35 @@ const P = { fireCd: 0, shotIdx: 0, lastShot: 0, punchP: 0, punchY: 0, reloadT: 0
 
 function setup() {
   game.player = player;
-  for (const n of NAMES.raiders) game.actors.push(new Bot(n, "raiders", game));
-  for (const n of NAMES.wardens) game.actors.push(new Bot(n, "wardens", game));
-  game.actors.unshift(player);
-  game.bots = game.actors.filter(a => !a.isPlayer);
-  for (const b of game.bots) b.view.root.visible = false;
+  game.actors = [player]; game.bots = [];
   drawMinimapBase();
   menuUI();
+}
+// בונה את רשימת השחקנים. roster: [{id, name, team, bot, peer}]
+function buildRoster(roster, myId) {
+  for (const a of game.actors) if (a.dispose) a.dispose();
+  game.actors = []; game.byId = {};
+  for (const r of roster) {
+    let a;
+    if (r.id === myId) { a = player; player.name = r.name; player.team = r.team; }
+    else if (r.bot && game.mode !== "client") a = new Bot(r.name, r.team, game);
+    else a = new RemoteActor(r.name, r.team, game, !!r.bot);
+    a.netId = r.id; a.peer = r.peer; a.alive = false;
+    if (a.view) a.view.root.visible = false;
+    game.actors.push(a); game.byId[r.id] = a;
+  }
+  game.bots = game.actors.filter(a => a instanceof Bot);
+}
+function soloRoster() {
+  return [{ id: "p0", name: settings.name || "אתה", team: "raiders" },
+    ...NAMES.raiders.map((n, i) => ({ id: "b" + i, name: n, team: "raiders", bot: true })),
+    ...NAMES.wardens.map((n, i) => ({ id: "b" + (i + 4), name: n, team: "wardens", bot: true }))];
 }
 
 // ---------------- ירי (משותף לשחקן ולבוטים) ----------------
 const _v = new THREE.Vector3(), _m = new THREE.Vector3();
-game.fire = function (shooter, origin, dir, w) {
+// מעקב קרן: מה הכדור פוגע בו
+function trace(shooter, origin, dir) {
   const wall = game.world.ray(origin, dir, 260);
   let maxT = wall ? wall.t : 260, victim = null, hit = null;
   for (const a of game.actors) {
@@ -125,55 +144,71 @@ game.fire = function (shooter, origin, dir, w) {
     const h = a.hitTest(origin, dir, maxT);
     if (h && h.t < maxT) { maxT = h.t; victim = a; hit = h; }
   }
-  const end = origin.clone().addScaledVector(dir, maxT);
-  // נותב ממקום הלוע
+  return { end: origin.clone().addScaledVector(dir, maxT), wall: victim ? null : wall, victim, hit, t: maxT };
+}
+// אפקטים של ירייה (נותב, הבזק, סאונד, פגיעה בקיר/דם)
+function shotFx(shooter, w, end, wallNormal, blood, origin, dir) {
   let muzzle;
-  if (shooter.isPlayer) {
-    muzzle = camera.position.clone().add(_v.set(0.14, -0.12, -0.6).applyQuaternion(camera.quaternion));
-  } else {
-    muzzle = shooter.view.muzzleWorld(new THREE.Vector3());
-    game.fx.muzzle(muzzle);
-  }
+  if (shooter.isPlayer) muzzle = camera.position.clone().add(_v.set(0.14, -0.12, -0.6).applyQuaternion(camera.quaternion));
+  else { muzzle = shooter.view.muzzleWorld(new THREE.Vector3()); game.fx.muzzle(muzzle); }
   if (Math.random() < (w.auto ? 0.55 : 0.9)) game.fx.tracer(muzzle, end);
-  // סאונד
-  if (shooter.isPlayer) audio.shot(w.sound, 0, 0);
-  else sound3d("shot", shooter.pos, w.sound);
+  if (shooter.isPlayer) audio.shot(w.sound, 0, 0); else sound3d("shot", shooter.pos, w.sound);
   shooter.lastFired = performance.now();
-  for (const b of game.bots) if (b.alive) b.hearShot(origin, shooter);
-  // שריקת קליע ליד השחקן
-  if (!shooter.isPlayer && player.alive && victim !== player && shooter.team !== player.team) {
-    const pe = player.eye(_m), t = pe.clone().sub(origin).dot(dir);
-    if (t > 0 && t < maxT && origin.clone().addScaledVector(dir, t).distanceTo(pe) < 1.4) audio.whiz(panOf(shooter.pos));
-  }
-  if (victim) {
-    const dist = origin.distanceTo(end);
-    victim.legHit = hit.leg;
-    const dmg = damage(w, dist, hit.head, victim);
-    victim.hp -= dmg;
-    shooter.dmgDone += dmg;
-    game.fx.blood(end);
-    if (shooter.isPlayer) showHit(hit.head, victim.hp <= 0);
-    if (victim.isPlayer) playerHurt(shooter);
-    else victim.onHurt(shooter);
-    if (victim.hp <= 0) kill(shooter, victim, w, hit.head);
-  } else if (wall) {
-    game.fx.impact(end, wall.normal);
+  if (blood) game.fx.blood(end);
+  else if (wallNormal) {
+    game.fx.impact(end, wallNormal);
     if (shooter.isPlayer || end.distanceTo(camera.position) < 20) audio.impact(end.distanceTo(camera.position), panOf(end));
   }
+  // שריקת קליע ליד השחקן
+  if (!shooter.isPlayer && player.alive && shooter.team !== player.team && origin) {
+    const pe = player.eye(_m), t = pe.clone().sub(origin).dot(dir), maxT = origin.distanceTo(end);
+    if (t > 0 && t < maxT - 0.5 && origin.clone().addScaledVector(dir, t).distanceTo(pe) < 1.4) audio.whiz(panOf(shooter.pos));
+  }
+}
+const v3 = a => a.map(x => Math.round(x * 100) / 100);
+game.fire = function (shooter, origin, dir, w) {
+  const r = trace(shooter, origin, dir);
+  shotFx(shooter, w, r.end, r.wall && r.wall.normal, !!r.victim, origin, dir);
+  if (game.mode === "client") {
+    // אצל אורח: מדווחים למארח על הירייה ועל הפגיעה (המארח מחליט על הנזק)
+    game.net.send({ t: "f", o: v3(origin.toArray()), d: v3(dir.toArray()), e: v3(r.end.toArray()), w: w.id, n: r.wall ? r.wall.normal : null,
+      v: r.victim ? r.victim.netId : null, hd: r.hit ? r.hit.head : false, lg: r.hit ? r.hit.leg : false });
+    return;
+  }
+  for (const b of game.bots) if (b.alive) b.hearShot(origin, shooter);
+  if (game.mode === "host") game.net.broadcast({ t: "fx", s: shooter.netId, e: v3(r.end.toArray()), n: r.wall ? r.wall.normal : null, b: r.victim ? 1 : 0, w: w.id, o: v3(origin.toArray()), d: v3(dir.toArray()) });
+  if (r.victim) applyHit(shooter, r.victim, w, origin.distanceTo(r.end), r.hit.head, r.hit.leg);
 };
+// נזק (רק במצב יחיד או אצל המארח)
+function applyHit(shooter, victim, w, dist, head, leg) {
+  if (!victim.alive) return;
+  victim.legHit = leg;
+  const dmg = damage(w, dist, head, victim);
+  victim.hp -= dmg; shooter.dmgDone += dmg;
+  const killed = victim.hp <= 0;
+  if (shooter.isPlayer) showHit(head, killed);
+  else if (shooter.peer) game.net.sendTo(shooter.peer, { t: "hit", hd: head, k: killed });
+  if (victim.isPlayer) playerHurt(shooter);
+  else if (victim.peer) game.net.sendTo(victim.peer, { t: "hurt", s: shooter.netId });
+  else if (victim.onHurt) victim.onHurt(shooter);
+  if (killed) kill(shooter, victim, w, head);
+}
 
 function kill(killer, victim, w, head) {
   victim.hp = 0; victim.alive = false; victim.deaths++;
   if (victim.die) victim.die();
-  killer.kills++; if (head) killer.hs++;
-  killer.money = Math.min(16000, killer.money + w.reward);
-  addFeed(killer, victim, w, head);
+  if (killer) { killer.kills++; if (head) killer.hs++; killer.money = Math.min(16000, killer.money + w.reward); }
+  if (game.mode === "host") game.net.broadcast({ t: "kill", k: killer && killer.netId, v: victim.netId, w: w.id, hd: head });
+  onKilled(killer, victim, w, head);
+}
+function onKilled(killer, victim, w, head) {
+  if (killer) addFeed(killer, victim, w, head);
   if (victim.isPlayer) {
     P.scope = 0; game.vm.setHidden(true); camera.fov = settings.fov; camera.updateProjectionMatrix();
     flashCenter("נהרגת — צופה בחבר לקבוצה", 2500);
     P.specIdx = 0;
   }
-  if (killer.isPlayer) audio.hitmark(true);
+  if (killer && killer.isPlayer) audio.hitmark(true);
 }
 
 // ---------------- סאונד במרחב ----------------
@@ -191,6 +226,7 @@ game.sound3d = sound3d;
 
 // ---------------- סיבובים ----------------
 function startMatch() {
+  if (game.mode === "solo") buildRoster(soloRoster(), "p0");
   game.round = 0; game.score = { raiders: 0, wardens: 0 }; game.lossStreak = { raiders: 0, wardens: 0 };
   for (const a of game.actors) { a.money = 800; a.kills = a.deaths = a.hs = a.dmgDone = 0; a.armor = 0; a.resetWeapons(); a.alive = false; }
   $("#feed").innerHTML = "";
@@ -207,9 +243,18 @@ function startRound() {
     const yaw = a.team === "raiders" ? -Math.PI / 2 : Math.PI / 2;
     if (!a.alive) a.resetWeapons(); else a.refill();
     a.current = a.primary || "pistol";
+    a.armorKeep = a.alive;
+    a.spawnInfo = [s[0], s[1], yaw];
+    a.keep = a.alive;
     if (a.isPlayer) {
       a.pos.set(s[0], 0, s[1]); a.vel.set(0, 0, 0); a.yaw = yaw; a.pitch = 0; a.alive = true; a.hp = 100; a.crouch = false;
-    } else { a.spawn(s[0], s[1], yaw); a.buy(); a.current = a.primary || "pistol"; a.view.setGun(a.current); }
+    } else if (a instanceof Bot) { a.spawn(s[0], s[1], yaw); a.buy(); a.current = a.primary || "pistol"; a.view.setGun(a.current); }
+    else { a.spawnAt(s[0], s[1], yaw); a.hp = 100; }
+  }
+  if (game.mode === "host") {
+    const sp2 = {}, keep = {}, money = {};
+    for (const a of game.actors) { sp2[a.netId] = v3(a.spawnInfo); keep[a.netId] = a.keep; money[a.netId] = a.money; }
+    game.net.broadcast({ t: "round", n: game.round, sp: sp2, keep, money, score: game.score });
   }
   P.reloadT = 0; P.scope = 0; P.shotIdx = 0; P.punchP = P.punchY = 0;
   game.vm.setHidden(false); game.vm.setWeapon(player.current);
@@ -226,6 +271,10 @@ function endRound(winner, why) {
     const bonus = a.team === winner ? 3250 : 1400 + 500 * (game.lossStreak[loser] - 1);
     a.money = Math.min(16000, a.money + bonus);
   }
+  if (game.mode === "host") game.net.broadcast({ t: "phase", phase: "end", timer: END_TIME, score: game.score, winner, why });
+  roundEndFx(winner, why);
+}
+function roundEndFx(winner, why) {
   const mine = winner === player.team;
   banner(mine ? "ניצחנו בסיבוב!" : "הפסדנו בסיבוב", why, END_TIME * 1000 - 500, TEAM[winner].css);
   mine ? audio.win() : audio.lose();
@@ -244,15 +293,17 @@ function checkRound() {
 function updateRound(dt) {
   game.timer -= dt;
   if (game.phase === "freeze" && game.timer <= 0) {
-    game.phase = "live"; game.timer = ROUND_TIME; audio.roundStart(); flashCenter("קדימה!", 1200); closeBuy();
-    bannerT = Math.min(bannerT, 0.01);
+    game.phase = "live"; game.timer = ROUND_TIME; liveFx();
+    if (game.mode === "host") game.net.broadcast({ t: "phase", phase: "live", timer: ROUND_TIME });
   } else if (game.phase === "live") checkRound();
   else if (game.phase === "end" && game.timer <= 0) {
     if (game.score.raiders >= WIN_ROUNDS || game.score.wardens >= WIN_ROUNDS) matchOver();
     else startRound();
   }
 }
+function liveFx() { audio.roundStart(); flashCenter("קדימה!", 1200); closeBuy(); bannerT = Math.min(bannerT, 0.01); }
 function matchOver() {
+  if (game.mode === "host") { sendState(); game.net.broadcast({ t: "over", score: game.score }); }
   game.phase = "over";
   document.exitPointerLock?.();
   const won = game.score[player.team] >= WIN_ROUNDS;
@@ -262,11 +313,12 @@ function matchOver() {
   $("#overBoard").innerHTML = boardHTML();
   $("#over").classList.remove("hidden");
   $("#hud").classList.add("hidden");
+  $("#again").textContent = game.mode === "client" ? "חזרה לחדר" : game.mode === "host" ? "משחק חוזר עם החדר" : "משחק חדש";
 }
 
 // ---------------- שליטה ----------------
 addEventListener("keydown", e => {
-  if (game.phase === "menu" || game.phase === "over") return;
+  if (game.phase === "menu" || game.phase === "over" || game.phase === "lobby") return;
   if (e.code === "Tab") { e.preventDefault(); $("#board").innerHTML = boardHTML(); $("#board").classList.remove("hidden"); }
   if (e.ctrlKey && e.code !== "ControlLeft" && e.code !== "ControlRight") e.preventDefault();
   if (input.keys[e.code]) return;
@@ -301,7 +353,7 @@ addEventListener("wheel", e => { if (document.pointerLockElement === canvas && p
 document.addEventListener("pointerlockchange", () => {
   const locked = document.pointerLockElement === canvas;
   if (locked) { game.paused = false; $("#pause").classList.add("hidden"); }
-  else if (game.phase !== "menu" && game.phase !== "over") {
+  else if (game.phase !== "menu" && game.phase !== "over" && game.phase !== "lobby") {
     game.paused = true; input.keys = {}; input.mouse = false;
     $("#pause").classList.remove("hidden"); $("#board").classList.add("hidden");
   }
@@ -353,22 +405,32 @@ function renderBuy() {
       <b>${w ? w.name : "KEVLAR"}</b>${s.label}<div class="p">$${price}</div><div class="s">${stat}</div></div>`;
   }).join("");
 }
+function priceOf(id) { return id === "armor" ? ARMOR_PRICE : WEAPONS[id].price; }
 function buyItem(i) {
   const s = SHOP[i]; if (!s || !canBuyNow()) return;
-  if (s.id === "armor") {
-    if (player.armor >= 100 || player.money < ARMOR_PRICE) return;
-    player.money -= ARMOR_PRICE; player.armor = 100;
-  } else if (s.id === "pistol") {
-    const w = WEAPONS.pistol;
-    if (player.money < w.price) return;
-    player.money -= w.price; player.ammo.pistol = { mag: w.mag, reserve: w.reserve };
-  } else {
-    const w = WEAPONS[s.id];
-    if (player.primary === s.id || player.money < w.price) return;
-    player.money -= w.price; player.giveWeapon(s.id);
-    P.reloadT = 0; game.vm.setWeapon(s.id); P.prevWeapon = "pistol";
-  }
-  audio.buy(); renderBuy();
+  if (s.id === "armor" ? player.armor >= 100 : s.id !== "pistol" && player.primary === s.id) return;
+  if (player.money < priceOf(s.id)) return;
+  if (game.mode === "client") { game.net.send({ t: "buy", i }); return; }   // המארח מאשר
+  player.money -= priceOf(s.id);
+  applyBuy(i);
+}
+function applyBuy(i) {
+  const s = SHOP[i];
+  if (s.id === "armor") player.armor = 100;
+  else if (s.id === "pistol") { const w = WEAPONS.pistol; player.ammo.pistol = { mag: w.mag, reserve: w.reserve }; }
+  else { player.giveWeapon(s.id); P.reloadT = 0; game.vm.setWeapon(s.id); P.prevWeapon = "pistol"; }
+  audio.buy(); if (buyOpen) renderBuy();
+}
+// אצל המארח: אורח ביקש לקנות
+function hostBuy(a, i) {
+  const s = SHOP[i];
+  if (!s || !a || !a.alive) return;
+  if (!(game.phase === "freeze" || (game.phase === "live" && ROUND_TIME - game.timer < 22))) return;
+  const price = priceOf(s.id);
+  if (a.money < price) return;
+  a.money -= price;
+  if (s.id === "armor") a.armor = 100;
+  game.net.sendTo(a.peer, { t: "bought", i });
 }
 
 // ---------------- עדכון השחקן ----------------
@@ -557,7 +619,7 @@ let last = performance.now(), menuT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (game.phase === "menu" || game.phase === "over") {
+  if (game.phase === "menu" || game.phase === "over" || game.phase === "lobby") {
     // מצלמה מסתובבת מעל הנמל ברקע התפריט
     menuT += dt * 0.05;
     camera.position.set(Math.sin(menuT) * 58, 26, Math.cos(menuT) * 46);
@@ -565,7 +627,7 @@ function loop(now) {
     renderer.clear(); renderer.render(scene, camera);
     return;
   }
-  if (!game.paused) simulate(dt);
+  if (!game.paused || online()) simulate(dt);
   updateCamera(dt);
   renderer.clear();
   renderer.render(scene, camera);
@@ -573,12 +635,254 @@ function loop(now) {
   updateHUD(dt);
 }
 
+let netAcc = 0;
 function simulate(dt) {
-  updateRound(dt);
+  if (game.mode === "client") game.timer -= dt;
+  else updateRound(dt);
   if (player.alive) updatePlayer(dt);
-  for (const b of game.bots) b.update(dt);
+  for (const a of game.actors) if (!a.isPlayer) a.update(dt);
   game.fx.update(dt);
   if (buyOpen && !canBuyNow()) closeBuy();
+  if (online()) {
+    // דופק: מי שלא נשמע 6 שניות נחשב כמי שעזב
+    const now = performance.now();
+    if (game.mode === "host") {
+      for (const a of game.actors) if (a.peer && now - (lastHeard[a.peer] ?? now) > 6000) { hostLeave(a.peer); game.net.conns.get(a.peer)?.close(); }
+    } else if (now - (lastHeard.host ?? now) > 6000) { netError("החיבור למארח נותק."); return; }
+    netAcc += dt;
+    if (netAcc >= 0.05) {
+      netAcc = 0;
+      if (game.mode === "host") sendState();
+      else game.net.send({ t: "me", s: [...v3([player.pos.x, player.pos.y, player.pos.z, player.yaw, player.pitch]), player.crouch ? 1 : 0, player.current] });
+    }
+  }
+}
+
+// ---------------- רשת ----------------
+function sendState() {
+  const a = game.actors.map(x => [x.netId, ...v3([x.pos.x, x.pos.y, x.pos.z, x.yaw, x.pitch]), x.crouch ? 1 : 0, x.current,
+    x.alive ? 1 : 0, Math.max(0, Math.round(x.hp)), Math.round(x.armor), x.money, x.kills, x.deaths, x.hs, x.dmgDone]);
+  game.net.broadcast({ t: "st", tm: Math.round(game.timer * 10) / 10, ph: game.phase, a });
+}
+let lobby = { players: [], code: "", fill: true, myId: null };
+const actorByPeer = peer => game.actors.find(a => a.peer === peer);
+
+const lastHeard = {};          // מתי שמענו לאחרונה מכל שחקן (או מהמארח)
+function hostMessage(peer, m) {
+  lastHeard[peer] = performance.now();
+  const a = actorByPeer(peer);
+  switch (m.t) {
+    case "hello": {
+      if (game.phase !== "lobby") { game.net.sendTo(peer, { t: "busy" }); return; }
+      const nR = lobby.players.filter(p => p.team === "raiders").length, nW = lobby.players.length - nR;
+      const id = "p" + (lobby.next = (lobby.next || 0) + 1);
+      lobby.players.push({ id, peer, name: String(m.name || "שחקן").slice(0, 16), team: nR > nW ? "wardens" : "raiders" });
+      game.net.sendTo(peer, { t: "welcome", you: id });
+      pushLobby(); break;
+    }
+    case "team": { const p = lobby.players.find(x => x.peer === peer); if (p && game.phase === "lobby") { p.team = p.team === "raiders" ? "wardens" : "raiders"; pushLobby(); } break; }
+    case "me": if (a && a.alive) a.setNet(m.s); break;
+    case "buy": hostBuy(a, m.i); break;
+    case "f": {
+      if (!a || !a.alive || game.phase === "freeze") return;
+      const w = WEAPONS[m.w]; if (!w) return;
+      const o = new THREE.Vector3(...m.o), d = new THREE.Vector3(...m.d).normalize(), e = new THREE.Vector3(...m.e);
+      a.current = m.w;
+      shotFx(a, w, e, m.n, !!m.v, o, d);
+      game.net.broadcast({ t: "fx", s: a.netId, e: m.e, n: m.n, b: m.v ? 1 : 0, w: m.w, o: m.o, d: m.d }, peer);
+      for (const b of game.bots) if (b.alive) b.hearShot(o, a);
+      const v = game.byId[m.v];
+      if (v && v.alive && v.team !== a.team) {
+        // בדיקת סבירות: הקרן עוברת קרוב לקורבן (סובלנות לעיכוב ברשת)
+        const t = v.pos.clone().setY(v.pos.y + 1).sub(o).dot(d);
+        const near = o.clone().addScaledVector(d, Math.max(0, t)).distanceTo(v.pos.clone().setY(v.pos.y + 1));
+        if (near < 2.2) applyHit(a, v, w, o.distanceTo(e), !!m.hd, !!m.lg);
+      }
+      break;
+    }
+  }
+}
+function clientMessage(m) {
+  lastHeard.host = performance.now();
+  switch (m.t) {
+    case "welcome": lobby.myId = m.you; break;
+    case "busy": netError("המשחק בחדר כבר התחיל. חכו לסיום ונסו שוב."); break;
+    case "full": netError("החדר מלא (עד 10 שחקנים)."); break;
+    case "lobby": lobby = { ...lobby, ...m }; renderLobby(); break;
+    case "start":
+      lastHeard.host = performance.now();
+      buildRoster(m.roster, lobby.myId);
+      for (const a of game.actors) { a.money = 800; a.kills = a.deaths = a.hs = a.dmgDone = 0; a.armor = 0; a.resetWeapons(); }
+      enterGame(); break;
+    case "round": {
+      game.round = m.n; game.phase = "freeze"; game.timer = FREEZE; game.score = m.score;
+      game.fx.clearDecals();
+      for (const id in m.sp) {
+        const a = game.byId[id], s = m.sp[id]; if (!a) continue;
+        if (a.isPlayer) {
+          if (!m.keep[id]) a.resetWeapons(); else a.refill();
+          a.current = a.primary || "pistol";
+          a.pos.set(s[0], 0, s[1]); a.vel.set(0, 0, 0); a.yaw = s[2]; a.pitch = 0; a.alive = true; a.hp = 100; a.crouch = false;
+        } else a.spawnAt(s[0], s[1], s[2]);
+      }
+      P.reloadT = 0; P.scope = 0; P.shotIdx = 0; P.punchP = P.punchY = 0;
+      game.vm.setHidden(false); game.vm.setWeapon(player.current);
+      camera.fov = settings.fov; camera.updateProjectionMatrix();
+      banner(`סיבוב ${game.round}`, "B לקנייה · מתחילים בעוד רגע", FREEZE * 1000 - 600);
+      break;
+    }
+    case "phase":
+      game.phase = m.phase; game.timer = m.timer;
+      if (m.phase === "live") liveFx();
+      if (m.phase === "end") { game.score = m.score; roundEndFx(m.winner, m.why); }
+      break;
+    case "st":
+      game.timer = m.tm;
+      for (const r of m.a) {
+        const a = game.byId[r[0]]; if (!a) continue;
+        const [, x, y, z, yaw, pitch, c, cur, alive, hp, armor, money, k, d, hs, dmg] = r;
+        a.hp = hp; a.armor = armor; a.money = money; a.kills = k; a.deaths = d; a.hs = hs; a.dmgDone = dmg;
+        if (a.isPlayer) { if (!alive && a.alive) { a.alive = false; onKilled(null, a, WEAPONS.pistol, false); } continue; }
+        if (alive && !a.alive) a.spawnAt(x, z, yaw);
+        a.alive = !!alive;
+        if (alive) a.setNet([x, y, z, yaw, pitch, c, cur]);
+      }
+      break;
+    case "fx": {
+      const a = game.byId[m.s]; if (!a || a.isPlayer) return;
+      const w = WEAPONS[m.w]; a.current = m.w;
+      shotFx(a, w, new THREE.Vector3(...m.e), m.n, !!m.b, m.o && new THREE.Vector3(...m.o), m.d && new THREE.Vector3(...m.d));
+      break;
+    }
+    case "hit": showHit(m.hd, m.k); break;
+    case "hurt": { const s = game.byId[m.s]; if (s) playerHurt(s); break; }
+    case "kill": {
+      const k = game.byId[m.k], v = game.byId[m.v]; if (!v) return;
+      v.alive = false; v.hp = 0; if (v.die) v.die();
+      onKilled(k, v, WEAPONS[m.w], m.hd);
+      break;
+    }
+    case "bought": applyBuy(m.i); break;
+    case "left": {
+      const a = game.byId[m.id];
+      if (a) { a.alive = false; a.dispose?.(); game.actors = game.actors.filter(x => x !== a); delete game.byId[m.id]; flashCenter(`${a.name} עזב את המשחק`, 2500); }
+      break;
+    }
+    case "over": game.score = m.score; matchOver(); break;
+    case "backToLobby": backToLobby(); break;
+  }
+}
+function pushLobby() {
+  game.net.broadcast({ t: "lobby", players: lobby.players.map(({ id, name, team }) => ({ id, name, team })), code: lobby.code, fill: lobby.fill });
+  renderLobby();
+}
+function hostLeave(peer) {
+  if (game.phase === "lobby") { lobby.players = lobby.players.filter(p => p.peer !== peer); pushLobby(); return; }
+  const a = actorByPeer(peer); if (!a) return;
+  a.alive = false; a.dispose?.();
+  game.actors = game.actors.filter(x => x !== a); delete game.byId[a.netId];
+  lobby.players = lobby.players.filter(p => p.peer !== peer);
+  game.net.broadcast({ t: "left", id: a.netId });
+  flashCenter(`${a.name} עזב את המשחק`, 2500);
+}
+function netError(text) {
+  if (game.phase !== "lobby" && game.phase !== "menu") {
+    // באמצע משחק: סוגרים את החיבור וחוזרים למסך האונליין עם הסבר
+    leaveOnline(); openOnline();
+  } else if (game.phase === "lobby" && game.net) {
+    game.net.close(); game.net = null; game.mode = "solo"; game.phase = "menu";
+    $("#onlineStart").classList.remove("hidden"); $("#lobbyBox").classList.add("hidden");
+  }
+  $("#lobbyErr").textContent = text; $("#lobbyErr").hidden = false;
+}
+function openOnline(code) {
+  $("#menu").classList.add("hidden"); $("#online").classList.remove("hidden");
+  $("#lobbyErr").hidden = true; $("#joinCode").value = code || "";
+  $("#onlineStart").classList.remove("hidden"); $("#lobbyBox").classList.add("hidden");
+}
+function createRoom() {
+  audio.init();
+  game.mode = "host"; game.phase = "lobby";
+  lobby = { players: [{ id: "p0", peer: null, name: settings.name || "מארח", team: "raiders" }], code: "", fill: settings.fill, myId: "p0", next: 0 };
+  $("#lobbyStatus").textContent = "יוצר חדר…";
+  showLobbyBox();
+  game.net = new Net({
+    onOpen: code => { lobby.code = code; renderLobby(); },
+    onJoin: () => {}, onLeave: hostLeave, onError: netError,
+    onMessage: hostMessage,
+  });
+  game.net.create();
+}
+function joinRoom(code) {
+  code = cleanCode(code);
+  if (code.length !== 5) { $("#lobbyErr").textContent = "קוד חדר הוא 5 תווים"; $("#lobbyErr").hidden = false; return; }
+  audio.init();
+  game.mode = "client"; game.phase = "lobby";
+  lobby = { players: [], code, fill: true, myId: null };
+  $("#lobbyStatus").textContent = "מתחבר לחדר " + code + "…";
+  showLobbyBox();
+  game.net = new Net({
+    onOpen: () => { game.net.send({ t: "hello", name: settings.name || "שחקן" }); $("#lobbyStatus").textContent = "מחובר!"; },
+    onLeave: () => netError("המארח עזב — החדר נסגר."), onError: netError,
+    onMessage: (_, m) => clientMessage(m),
+  });
+  game.net.join(code);
+}
+function showLobbyBox() {
+  $("#lobbyErr").hidden = true;
+  $("#onlineStart").classList.add("hidden"); $("#lobbyBox").classList.remove("hidden");
+  renderLobby();
+}
+function inviteLink() { return location.origin + location.pathname + "?room=" + lobby.code; }
+function renderLobby() {
+  const host = game.mode === "host";
+  $("#roomCode").textContent = lobby.code || "…";
+  $("#roomLink").textContent = lobby.code ? inviteLink() : "";
+  const col = t => lobby.players.filter(p => p.team === t).map(p =>
+    `<li>${escapeHTML(p.name)}${p.id === lobby.myId ? " <em>(אתה)</em>" : ""}${p.id === "p0" ? " <em>★ מארח</em>" : ""}</li>`).join("") || "<li class=e>—</li>";
+  $("#lobbyR").innerHTML = col("raiders"); $("#lobbyW").innerHTML = col("wardens");
+  $("#fill").checked = !!lobby.fill; $("#fill").disabled = !host;
+  $("#startOnline").classList.toggle("hidden", !host);
+  $("#waitHost").classList.toggle("hidden", host);
+  if (lobby.code) $("#lobbyStatus").textContent = host ? `${lobby.players.length} שחקנים בחדר. שלחו לחברים את הקוד או את הקישור.` : "מחכים שהמארח יתחיל…";
+}
+function escapeHTML(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function hostStart() {
+  const roster = lobby.players.map(p => ({ id: p.id, name: p.name, team: p.team, peer: p.peer }));
+  if (lobby.fill) {
+    let bi = 0;
+    for (const t of ["raiders", "wardens"]) {
+      const names = NAMES[t].concat(NAMES[t === "raiders" ? "wardens" : "raiders"]);
+      let n = roster.filter(r => r.team === t).length;
+      for (let k = 0; n < 5; k++, n++) roster.push({ id: "b" + bi++, name: names[k % names.length], team: t, bot: true });
+    }
+  }
+  if (!roster.some(r => r.team === "raiders") || !roster.some(r => r.team === "wardens")) {
+    $("#lobbyErr").textContent = "צריך לפחות שחקן אחד בכל קבוצה (או להפעיל מילוי בבוטים)."; $("#lobbyErr").hidden = false; return;
+  }
+  game.net.broadcast({ t: "start", roster: roster.map(({ peer, ...r }) => r) });
+  for (const p of lobby.players) if (p.peer) lastHeard[p.peer] = performance.now();
+  buildRoster(roster, "p0");
+  enterGame();
+  startMatch();
+}
+function enterGame() {
+  $("#online").classList.add("hidden"); $("#menu").classList.add("hidden"); $("#over").classList.add("hidden");
+  $("#hud").classList.remove("hidden"); $("#feed").innerHTML = "";
+  camera.fov = settings.fov; camera.updateProjectionMatrix();
+  if (game.mode === "client") { game.phase = "freeze"; game.timer = FREEZE; flashCenter("לחצו על המסך כדי לשחק", 5000); }
+  game.paused = false; lock();
+}
+function backToLobby() {
+  game.phase = "lobby";
+  for (const a of game.actors) { a.alive = false; if (a.view) a.view.root.visible = false; }
+  ["#over", "#hud", "#pause", "#board"].forEach(s => $(s).classList.add("hidden"));
+  $("#online").classList.remove("hidden"); showLobbyBox();
+  document.exitPointerLock?.();
+}
+function leaveOnline() {
+  game.net?.close(); game.net = null; game.mode = "solo";
+  toMenu();
 }
 
 // ---------------- תפריטים ----------------
@@ -596,24 +900,49 @@ function menuUI() {
   bind("#sens", "sens", v => v.toFixed(2));
   bind("#fov", "fov", v => v + "°", v => { camera.fov = v; camera.updateProjectionMatrix(); });
   bind("#vol", "vol", v => Math.round(v * 100) + "%", v => audio.setVolume(v));
+  const nm = $("#pname"); nm.value = settings.name || "";
+  nm.oninput = () => { settings.name = nm.value.trim().slice(0, 16); saveSettings(); };
+  $("#onlineBtn").onclick = () => openOnline();
+  $("#create").onclick = createRoom;
+  $("#join").onclick = () => joinRoom($("#joinCode").value);
+  $("#joinCode").addEventListener("keydown", e => { if (e.key === "Enter") joinRoom($("#joinCode").value); });
+  $("#onlineBack").onclick = leaveOnline;
+  $("#leaveLobby").onclick = leaveOnline;
+  $("#switchTeam").onclick = () => {
+    if (game.mode === "client") game.net.send({ t: "team" });
+    else { const me = lobby.players[0]; me.team = me.team === "raiders" ? "wardens" : "raiders"; pushLobby(); }
+  };
+  $("#fill").onchange = () => { lobby.fill = $("#fill").checked; settings.fill = lobby.fill; saveSettings(); pushLobby(); };
+  $("#startOnline").onclick = hostStart;
+  $("#copyLink").onclick = async () => {
+    try { await navigator.clipboard.writeText(inviteLink()); $("#copyLink").textContent = "הועתק ✓"; }
+    catch { $("#copyLink").textContent = "העתיקו מהשורה למטה"; }
+    setTimeout(() => $("#copyLink").textContent = "העתקת קישור", 2000);
+  };
+  const room = new URLSearchParams(location.search).get("room");
+  if (room) { openOnline(cleanCode(room)); }
   $("#play").onclick = () => {
     $("#menu").classList.add("hidden"); $("#hud").classList.remove("hidden");
     game.phase = "starting"; camera.fov = settings.fov; camera.updateProjectionMatrix();
     startMatch(); lock();
   };
   $("#resume").onclick = lock;
-  $("#quit").onclick = toMenu;
-  $("#again").onclick = () => { $("#over").classList.add("hidden"); $("#hud").classList.remove("hidden"); startMatch(); lock(); };
-  $("#toMenu").onclick = toMenu;
-  canvas.addEventListener("click", () => { if (game.phase !== "menu" && game.phase !== "over" && document.pointerLockElement !== canvas) lock(); });
+  $("#quit").onclick = () => online() ? leaveOnline() : toMenu();
+  $("#again").onclick = () => {
+    if (game.mode === "client") { backToLobby(); return; }
+    if (game.mode === "host") { game.net.broadcast({ t: "backToLobby" }); backToLobby(); return; }
+    $("#over").classList.add("hidden"); $("#hud").classList.remove("hidden"); startMatch(); lock();
+  };
+  $("#toMenu").onclick = () => online() ? leaveOnline() : toMenu();
+  canvas.addEventListener("click", () => { if (!["menu", "over", "lobby"].includes(game.phase) && document.pointerLockElement !== canvas) lock(); });
 }
 function toMenu() {
   game.phase = "menu"; game.paused = true;
-  for (const b of game.bots) { b.alive = false; b.view.root.visible = false; }
+  for (const a of game.actors) { a.alive = false; if (a.view) a.view.root.visible = false; }
   player.alive = false; closeBuy();
-  ["#pause", "#over", "#hud", "#board"].forEach(s => $(s).classList.add("hidden"));
+  ["#pause", "#over", "#hud", "#board", "#online"].forEach(s => $(s).classList.add("hidden"));
   $("#menu").classList.remove("hidden");
 }
 
 // גישה לבדיקות אוטומטיות
-window.__gitel = { game, player, P, input, camera, startMatch, lock, simulate, updateCamera };
+window.__gitel = { game, player, P, input, camera, startMatch, lock, simulate, updateCamera, createRoom, joinRoom, hostStart, lobby: () => lobby };
