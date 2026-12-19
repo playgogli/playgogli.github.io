@@ -1,7 +1,7 @@
 {
   const LOCAL = window.GOGLI_GAMES || [];
-  const HITS = window.GOGLI_HITS || [];               // להיטים מוכרים (אם יש קובץ data/hits.js)
-  const EXT = [...HITS, ...(window.GOGLI_EXTERNAL || [])];
+  const HITS = window.GOGLI_HITS || [];               // להיטים מוכרים (Playgama)
+  const EXT = [...HITS, ...(window.GOGLI_PLAYGAMA || []), ...(window.GOGLI_EXTERNAL || [])];
   const ALL = [...LOCAL, ...EXT];
   const byId = Object.fromEntries(ALL.map(g => [g.id, g]));
   const $ = s => document.querySelector(s);

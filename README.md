@@ -107,3 +107,9 @@ scripts/update-games.mjs  מושך משחקים מ-GameMonetize
   (להריץ אחרי כל `update-games.mjs`). הסקריפט גם יוצר `sitemap.xml` ו-`robots.txt`.
 - רושמים את האתר ב-[Google Search Console](https://search.google.com/search-console) ושולחים את `https://playgogli.github.io/sitemap.xml`.
 
+
+## משחקים מ-Playgama (עם מזהה השותף שלכם)
+
+מורידים מחשבון השותף ב-Playgama את קובץ הייצוא (games.json) ומריצים:
+`node scripts/update-playgama.mjs games.json 360` ואז `node scripts/build-pages.mjs`.
+כל משחק נטען עם מזהה השותף (clid) שלכם, כך שההכנסות מהפרסומות נזקפות לחשבון שלכם.
