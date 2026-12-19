@@ -1,6 +1,7 @@
 {
   const LOCAL = window.GOGLI_GAMES || [];
-  const EXT = window.GOGLI_EXTERNAL || [];
+  const HITS = window.GOGLI_GD || [];                 // להיטים מוכרים מ-GameDistribution
+  const EXT = [...HITS, ...(window.GOGLI_EXTERNAL || [])];
   const ALL = [...LOCAL, ...EXT];
   const byId = Object.fromEntries(ALL.map(g => [g.id, g]));
   const $ = s => document.querySelector(s);
@@ -41,7 +42,7 @@
     renderCats(null);
     // קודם המשחקים המקוריים של גוגלי, אחריהם הבחירות מהרשת
     const mine = LOCAL.filter(g => g.author === "gogli");
-    const hot = [...mine, ...EXT.filter(g => g.hot), ...LOCAL.filter(g => g.hot && g.author !== "gogli")];
+    const hot = [...mine, ...HITS.filter(g => g.hot), ...EXT.filter(g => g.hot && !g.hit), ...LOCAL.filter(g => g.hot && g.author !== "gogli")];
     const feat = ALL.find(g => g.featured) || hot[Math.floor(Date.now() / 864e5) % (hot.length || 1)] || ALL[0];
     const r = recent().map(id => byId[id]);
     const f = favs().map(id => byId[id]);
@@ -58,6 +59,7 @@
       ${row("המשכתם לשחק", r)}
       ${row("המועדפים שלכם", f)}
       ${row("חם עכשיו", [...hot, ...ALL.filter(g => !g.hot)].slice(0, 36), "", true)}
+      ${row("להיטים מוכרים", HITS.slice(0, 18), HITS.length > 18 ? `<a href="#hits">לכל ${HITS.length} הלהיטים ←</a>` : "")}
       ${cats.map(c => { const l = ALL.filter(g => g.cat === c); return row(c, l.slice(0, 12), l.length > 12 ? `<a href="#cat/${encodeURIComponent(c)}">לכל ${l.length} המשחקים ←</a>` : ""); }).join("")}
       ${EXT.length ? "" : `<section class="row"><div class="empty">רוצים מאות משחקים נוספים? הריצו <code>node scripts/update-games.mjs</code> כדי למשוך משחקים מ-GameMonetize. <a href="#about">הסבר מלא</a>.</div></section>`}
     </div>`;
@@ -199,6 +201,7 @@
     else if (h === "about") about();
     else if (h === "credits") credits();
     else if (h === "team") team();
+    else if (h === "hits") { renderCats(null); view.innerHTML = `<div class="wrap">${row("להיטים מוכרים", HITS, `${HITS.length} משחקים`, true)}</div>`; }
     else home();
     scrollTo(0, 0);
   }

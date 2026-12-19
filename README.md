@@ -106,3 +106,9 @@ scripts/update-games.mjs  מושך משחקים מ-GameMonetize
 - לכל משחק יש דף משלו: `play/<id>/` עם כותרת, תיאור ותמונה. הדפים נבנים ע"י `node scripts/build-pages.mjs`
   (להריץ אחרי כל `update-games.mjs`). הסקריפט גם יוצר `sitemap.xml` ו-`robots.txt`.
 - רושמים את האתר ב-[Google Search Console](https://search.google.com/search-console) ושולחים את `https://playgogli.github.io/sitemap.xml`.
+
+## להיטים מוכרים (GameDistribution)
+
+`node scripts/update-gd.mjs` מוריד את הקטלוג הציבורי של GameDistribution ובוחר רשימה ידועה של להיטים מקוריים
+(Drift Boss, Rooftop Snipers, סדרת Random, Moto X3M, Vex, Fireboy and Watergirl ועוד) ל-`data/gd-games.js`.
+אחרי זה מריצים `node scripts/build-pages.mjs`. כדי להוסיף להיט — מוסיפים את שמו המדויק לרשימה `HITS` בסקריפט.

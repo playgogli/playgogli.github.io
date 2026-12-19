@@ -12,8 +12,9 @@ const read = f => readFile(new URL(f, root), "utf8");
 const ctx = { window: {} };
 vm.createContext(ctx);
 vm.runInContext(await read("data/games.js"), ctx);
+try { vm.runInContext(await read("data/gd-games.js"), ctx); } catch {}
 try { vm.runInContext(await read("data/external-games.js"), ctx); } catch {}
-const games = [...(ctx.window.GOGLI_GAMES || []), ...(ctx.window.GOGLI_EXTERNAL || [])];
+const games = [...(ctx.window.GOGLI_GAMES || []), ...(ctx.window.GOGLI_GD || []), ...(ctx.window.GOGLI_EXTERNAL || [])];
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const abs = u => /^https?:/.test(u) ? u : SITE + u;
