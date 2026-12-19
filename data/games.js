@@ -17,6 +17,19 @@ window.GOGLI_GAMES = [
     featured: true
   },
   {
+    id: "brainrotsafari",
+    title: "Brainrot Safari 3D",
+    cat: "הרפתקאות",
+    src: "games/brainrotsafari/index.html",
+    thumb: "thumbs/brainrotsafari.jpg",
+    desc: "ספארי בתלת-ממד באיי ממתקים, טוסטרים, ניאון ועננים: מרדימים בריינרוטים מצחיקים עם רובה השינה, תופסים אותם לגן החיות, משדרגים ופותחים איים חדשים. 21 יצורים מקוריים לאסוף!",
+    keys: "WASD תנועה · קליק לנעילת העכבר וירי · 1 רובה · B תיק · רווח קפיצה · Esc סגירה · בנייד: ג'ויסטיק וכפתור ירי",
+    author: "gogli",
+    license: "משחק מקורי של gogli",
+    repo: "https://github.com/playgogli/playgogli.github.io/tree/main/games/brainrotsafari",
+    hot: true
+  },
+  {
     id: "neondrift",
     title: "Neon Drift",
     cat: "מרוצים",

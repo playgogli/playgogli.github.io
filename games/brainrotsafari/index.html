@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Brainrot Safari 3D</title>
+<meta name="claude:search" content="Brainrot Safari 3D is a browser game in full 3D with blocky stud-style models made in Blender: walk an explorer over candy, toaster, neon and cloud islands in third person, aim a Snooze Blaster with a centre crosshair to put silly original brainrot creatures to sleep, then catch them for your zoo pens. It has a hotbar, an inventory of caught brainrots with 3D portraits, a collection album, an upgrade shop, island gates to unlock, rebirth and timed events. Works with mouse and keyboard or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/phosphor/style.css">
+<style>
+:root{color-scheme:light;--ink:#14101c;--pink:#ff73ad;--pinkd:#c2306b;--teal:#3fdcc0;--teald:#0e8f78;--gold:#ffd23a;--goldd:#b8860b;--blue:#4aa8ff;--blued:#1c5fb0;--panel:#2a2f4a;--panel2:#363d5e;
+--ts:0 3px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink),0 -2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink);
+--stud:radial-gradient(circle at 50% 42%,rgba(255,255,255,.28) 0 21%,rgba(0,0,0,.14) 23% 29%,transparent 31%)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#3bb4e6;color:#fff;font:600 16px/1.3 Fredoka,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c.aim{cursor:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.t{text-shadow:var(--ts);color:#fff}
+.hud{position:fixed;pointer-events:none}
+.hud>*{pointer-events:auto}
+body:not(.on) .hud{display:none}
+/* money */
+#money{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;gap:4px}
+.pill{display:flex;align-items:center;gap:8px;background:rgba(20,16,28,.55);border:3px solid var(--ink);border-radius:999px;padding:4px 16px 4px 6px}
+.pill i{font-size:30px;color:var(--gold);filter:drop-shadow(0 2px 0 var(--ink))}
+#cash{font-size:30px;font-weight:700}
+#inc{font-size:18px;color:#9dff7a;padding-left:14px}
+/* zone label + banner */
+#top{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;pointer-events:none;width:min(560px,60vw)}
+#zone{font-size:22px;background:rgba(20,16,28,.5);border:3px solid var(--ink);border-radius:999px;padding:2px 18px;white-space:nowrap}
+#banner{font-size:18px;text-align:center;background:var(--pink);background-image:var(--stud),linear-gradient(#ff9cc6,#ff5a9c);background-size:22px 22px,auto;border:4px solid var(--ink);border-radius:16px;padding:6px 16px;box-shadow:0 5px 0 var(--pinkd)}
+#banner.ev{background-image:var(--stud),linear-gradient(#ffe680,#ffb820);box-shadow:0 5px 0 var(--goldd)}
+#banner:empty{display:none}
+/* side buttons */
+#side{left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:grid;gap:14px}
+.sb{display:grid;justify-items:center;font-size:17px;width:84px}
+.sb i{font-size:50px;filter:drop-shadow(0 3px 0 var(--ink)) drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink))}
+.sb:hover i,.sb:focus-visible i{transform:scale(1.08)}
+.sb:active i{transform:scale(.94)}
+#bShop i{color:#ff7ab3}#bAlbum i{color:#ffd23a}#bBag i{color:#5fd8ff}#bSnd i{color:#fff;font-size:34px}
+/* hotbar */
+#hotbar{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px}
+.slot{position:relative;width:76px;height:76px;border:4px solid var(--ink);border-radius:16px;background:rgba(30,26,46,.72);background-image:var(--stud);background-size:19px 19px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.45)}
+.slot i{font-size:44px;color:#fff;filter:drop-shadow(0 2px 0 var(--ink))}
+.slot b{position:absolute;left:6px;top:2px;font-size:16px}
+.slot.on{border-color:#fff;background-color:rgba(255,115,173,.75);box-shadow:0 0 0 3px var(--ink),0 5px 0 rgba(0,0,0,.45)}
+.slot svg{width:52px;height:52px}
+/* crosshair */
+#xh{position:fixed;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;display:none}
+#xh i{position:absolute;background:#fff;border:3px solid var(--ink);border-radius:4px}
+#xh .a{left:24px;top:0;width:8px;height:18px}#xh .b{left:24px;bottom:0;width:8px;height:18px}
+#xh .l{top:24px;left:0;width:18px;height:8px}#xh .r{top:24px;right:0;width:18px;height:8px}
+#xh .d{left:23px;top:23px;width:10px;height:10px;border-radius:50%}
+#xh.on i{background:var(--pink)}
+#xh.hit{transform:scale(1.35) rotate(45deg)}
+#xh.hit i{background:#fff59a}
+/* touch */
+#fire{right:max(22px,env(safe-area-inset-right));bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));width:104px;height:104px;border-radius:50%;border:5px solid var(--ink);background:var(--pink);background-image:var(--stud),linear-gradient(#ffa8cf,#ff4f97);background-size:20px 20px,auto;box-shadow:0 6px 0 var(--pinkd);display:none;place-items:center;font-size:20px}
+#fire i{font-size:48px;filter:drop-shadow(0 2px 0 var(--ink))}
+#fire.show{display:grid}
+/* toasts */
+#toasts{top:calc(max(12px,env(safe-area-inset-top)) + 96px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;pointer-events:none;width:min(520px,90vw)}
+.toast{font-size:20px;text-align:center;background:rgba(20,16,28,.72);border:3px solid var(--ink);border-radius:14px;padding:6px 14px;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-10px) scale(.9);opacity:0}}
+/* panels */
+#dim{position:fixed;inset:0;background:rgba(10,8,20,.55);display:none}
+#dim.show{display:block}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,calc(100vw - 24px));max-height:calc(100% - 40px);display:none;flex-direction:column;border:5px solid var(--ink);border-radius:26px;background:var(--panel);background-image:var(--stud),linear-gradient(var(--panel2),var(--panel));background-size:26px 26px,auto;box-shadow:0 8px 0 rgba(0,0,0,.5);overflow:hidden}
+.panel.show{display:flex;animation:pin .18s ease-out}
+@keyframes pin{from{transform:translate(-50%,-46%) scale(.94);opacity:0}}
+.ph{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 18px;background-image:var(--stud),linear-gradient(#c08bff,#8a4dff);background-size:22px 22px,auto;border-bottom:5px solid var(--ink)}
+.ph i{font-size:40px;color:var(--gold);filter:drop-shadow(0 2px 0 var(--ink))}
+.ph h2{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;flex:1;font-weight:700}
+.x{width:52px;height:52px;border:4px solid var(--ink);border-radius:14px;background-image:linear-gradient(#ff8a8a,#e8251a);box-shadow:0 5px 0 #8a1010;font-size:28px;font-weight:700}
+.x:active{transform:translateY(3px);box-shadow:0 2px 0 #8a1010}
+.pb{overflow:auto;padding:16px;overscroll-behavior:contain;touch-action:pan-y}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 16px;border:4px solid var(--ink);border-radius:14px;font-size:19px;background-image:var(--stud),linear-gradient(#8dffd9,#22cfb0);background-size:18px 18px,auto;box-shadow:0 5px 0 var(--teald);white-space:nowrap}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--teald)}
+.btn.pink{background-image:var(--stud),linear-gradient(#ffb0d3,#ff4f97);box-shadow:0 5px 0 var(--pinkd)}
+.btn.gold{background-image:var(--stud),linear-gradient(#fff09a,#ffc21a);box-shadow:0 5px 0 var(--goldd)}
+.btn.off{background-image:linear-gradient(#9aa0b0,#6c7286);box-shadow:0 5px 0 #44495a;cursor:default}
+.btn i{font-size:22px}
+.card{position:relative;border:4px solid var(--ink);border-radius:18px;background:#1d2138;background-image:var(--stud);background-size:20px 20px;padding:10px;display:grid;gap:6px;justify-items:center;text-align:center}
+/* shop */
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;border:4px solid var(--ink);border-radius:18px;background:#1d2138;background-image:var(--stud);background-size:20px 20px;padding:10px 12px}
+.row>i{font-size:52px;filter:drop-shadow(0 3px 0 var(--ink))}
+.row h3{margin:0;font-size:22px}
+.row p{margin:2px 0 0;font-size:16px;color:#c9d0ff;font-weight:500}
+.lv{color:var(--gold)}
+.sec{font-size:22px;margin:18px 0 8px}
+.sec:first-child{margin-top:0}
+/* inventory */
+.inv{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px}
+.gear{display:grid;gap:12px;align-content:start}
+.gear .card{justify-items:start;text-align:start;grid-template-columns:56px minmax(0,1fr);align-items:center}
+.gear .card>i{font-size:48px;filter:drop-shadow(0 3px 0 var(--ink))}
+.gear .card .btn{grid-column:1/-1;width:100%}
+.gear h3{margin:0;font-size:19px}.gear p{margin:0;font-size:15px;color:#c9d0ff;font-weight:500}
+.bar{grid-column:1/-1;width:100%;height:18px;border:3px solid var(--ink);border-radius:99px;background:#0d0f1c;overflow:hidden}
+.bar b{display:block;height:100%;background:linear-gradient(#fff09a,#ffc21a);border-radius:99px}
+.mine{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:10px}
+.mine h3{margin:0;font-size:24px;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rc img{width:110px;height:96px;object-fit:contain;display:block;margin:0 auto}
+.rc .nm{font-size:16px;line-height:1.1;min-height:36px;display:grid;place-items:center}
+.plate{font-size:13px;padding:1px 10px;border:3px solid var(--ink);border-radius:99px;color:#14101c;text-shadow:none}
+.rc .in{color:#9dff7a;font-size:17px}
+.rc .sell{position:absolute;right:6px;top:6px;font-size:13px;padding:2px 8px;border:3px solid var(--ink);border-radius:10px;background:#e8251a;min-height:30px}
+.rc .gd{position:absolute;left:6px;top:6px;font-size:13px;padding:1px 8px;border:3px solid var(--ink);border-radius:10px;background:var(--gold);color:var(--ink);text-shadow:none}
+.empty{color:#9aa3d8;min-height:200px;align-content:center;border-style:dashed}
+.empty i{font-size:44px;opacity:.6}
+.lock{min-height:200px;align-content:center;cursor:pointer;background-color:#3a2440}
+.lock i{font-size:44px;color:var(--gold)}
+/* album */
+.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.alb .card img{width:100px;height:88px;object-fit:contain;display:block;margin:0 auto}
+.alb .nm{font-size:15px;line-height:1.1;min-height:34px;display:grid;place-items:center}
+.alb .no{opacity:.75}
+/* modal */
+#modal .pb{text-align:center;display:grid;gap:14px;justify-items:center;font-size:19px}
+#modal{width:min(480px,calc(100vw - 24px))}
+#modal p{margin:0;color:#dfe3ff;font-weight:500}
+#modal .big{font-size:34px;color:var(--gold)}
+.mrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* title */
+#title{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.0),rgba(10,40,70,.55));padding:16px}
+#title.hide{display:none}
+.tbox{display:grid;justify-items:center;gap:14px;text-align:center;max-width:640px}
+.tbox h1{margin:0;font-size:clamp(46px,9vw,96px);line-height:.95;font-weight:700;letter-spacing:.01em;color:#fff;text-shadow:0 7px 0 var(--ink),4px 4px 0 var(--ink),-4px 4px 0 var(--ink),4px -4px 0 var(--ink),-4px -4px 0 var(--ink),0 -4px 0 var(--ink),4px 0 0 var(--ink),-4px 0 0 var(--ink)}
+.tbox h1 span{display:block;color:var(--gold)}
+.tbox p{margin:0;font-size:19px;max-width:520px}
+.keys{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-size:16px}
+.keys span{background:rgba(20,16,28,.6);border:3px solid var(--ink);border-radius:12px;padding:3px 10px}
+#play{font-size:34px;min-height:72px;padding:6px 48px}
+@media (max-width:700px){
+  .inv{grid-template-columns:minmax(0,1fr)}
+  .sb{width:64px;font-size:14px}.sb i{font-size:40px}
+  #side{gap:8px;top:auto;bottom:max(120px,calc(env(safe-area-inset-bottom) + 110px));transform:none}
+  #cash{font-size:24px}.pill i{font-size:24px}
+  #top{top:calc(max(12px,env(safe-area-inset-top)) + 70px);width:90vw}
+  #zone{font-size:17px}#banner{font-size:15px}
+  .slot{width:64px;height:64px}.slot i{font-size:36px}
+  .row{grid-template-columns:44px minmax(0,1fr)}.row>i{font-size:40px}.row .btn{grid-column:1/-1}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .gear{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.panel.show,.toast{animation:none}}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;font-weight:700;text-shadow:var(--ts);will-change:transform}
+.lbl.tag{font-size:15px;line-height:1.1}
+.lbl.tag b{display:block;font-size:16px}.lbl.tag i{display:block;font-style:normal;font-size:13px}
+.lbl.tag s{display:block;width:74px;height:10px;margin:3px auto 0;background:#14101c;border:2px solid #14101c;border-radius:6px;overflow:hidden;text-decoration:none}
+.lbl.tag u{display:block;height:100%;border-radius:4px;text-decoration:none}
+.lbl.tag em{display:block;font-style:normal;color:#fff59a;font-size:18px}
+.lbl.sign{font-size:20px;background:rgba(20,16,28,.55);border:3px solid #14101c;border-radius:10px;padding:2px 10px}
+.lbl.sign.gold{color:#ffd23a}
+.lbl.small{font-size:14px}.lbl.green{color:#9dff7a}
+.lbl.float{font-size:20px}
+#joy{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(20,16,28,.45);border:3px solid rgba(20,16,28,.6);display:none;pointer-events:none}
+#joy b{position:absolute;left:30px;top:30px;width:52px;height:52px;border-radius:50%;background:var(--pink);border:3px solid #14101c}
+#xh{left:50%!important;top:50%!important}
+#play[disabled]{opacity:.75;cursor:progress}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game world"></canvas>
+<div id="labels"></div>
+<div id="joy"><b></b></div>
+
+<div id="money" class="hud">
+  <div class="pill"><i class="ph-fill ph-coins"></i><span id="cash" class="t">$0</span></div>
+  <span id="inc" class="t">+$0/s</span>
+</div>
+<div id="top" class="hud"><div id="zone" class="t">Safari Hub</div><div id="banner" class="t"></div></div>
+<div id="toasts" class="hud"></div>
+<div id="side" class="hud">
+  <button class="sb t" id="bShop" title="Shop"><i class="ph-fill ph-shopping-cart"></i>Shop</button>
+  <button class="sb t" id="bAlbum" title="Album"><i class="ph-fill ph-book-open-text"></i>Album</button>
+  <button class="sb t" id="bBag" title="Inventory (B)"><i class="ph-fill ph-backpack"></i>Bag</button>
+  <button class="sb t" id="bSnd" title="Sound"><i class="ph-fill ph-speaker-high" id="sndI"></i></button>
+</div>
+<div id="hotbar" class="hud">
+  <button class="slot t" id="s1" title="Snooze Blaster (1)"><b>1</b><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#14101c" stroke-width="4" stroke-linejoin="round"><rect x="6" y="22" width="40" height="14" rx="5" fill="#ff73ad"/><rect x="40" y="25" width="18" height="8" rx="3" fill="#ffd23a"/><path d="M14 34h12l-4 18h-10z" fill="#7a4dff"/><rect x="18" y="14" width="14" height="9" rx="3" fill="#3fdcc0"/></g></svg></button>
+  <button class="slot t" id="s2" title="Inventory (B)"><b>B</b><i class="ph-fill ph-backpack"></i></button>
+</div>
+<div id="xh"><i class="a"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+<button id="fire" class="hud t" aria-label="Shoot"><i class="ph-fill ph-crosshair"></i></button>
+
+<div id="dim"></div>
+<section class="panel" id="pShop" aria-label="Shop">
+  <div class="ph"><i class="ph-fill ph-shopping-cart"></i><h2 class="t">Shop</h2><button class="x t" data-close>X</button></div>
+  <div class="pb" id="shopBody"></div>
+</section>
+<section class="panel" id="pInv" aria-label="Inventory">
+  <div class="ph"><i class="ph-fill ph-backpack"></i><h2 class="t">Inventory</h2><button class="x t" data-close>X</button></div>
+  <div class="pb" id="invBody"></div>
+</section>
+<section class="panel" id="pAlbum" aria-label="Album">
+  <div class="ph"><i class="ph-fill ph-book-open-text"></i><h2 class="t">Album</h2><button class="x t" data-close>X</button></div>
+  <div class="pb" id="albBody"></div>
+</section>
+<section class="panel" id="modal" aria-label="Notice">
+  <div class="ph"><i class="ph-fill ph-lock" id="mIcon"></i><h2 class="t" id="mTitle">Gate</h2><button class="x t" data-close>X</button></div>
+  <div class="pb" id="mBody"></div>
+</section>
+
+<div id="title">
+  <div class="tbox">
+    <h1>Brainrot <span>Safari</span></h1>
+    <p class="t">Now in 3D. Put wild brainrots to sleep with your Snooze Blaster, walk into them to catch them, and grow the silliest zoo on the islands.</p>
+    <button class="btn pink t" id="play"><i class="ph-fill ph-play"></i>Play</button>
+    <div class="keys t"><span>WASD move</span><span>Click to lock mouse, click shoot</span><span>Space jump</span><span>1 blaster</span><span>B bag</span><span>Esc close</span></div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>
