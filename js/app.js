@@ -138,11 +138,13 @@
     view.innerHTML = `<div class="wrap"><article class="page">
       <h1>איך gogli עובד</h1>
       <p>gogli בנוי כמו אתרי המשחקים הגדולים: האתר עצמו הוא רק "חלון ראווה" — רשימה, חיפוש וקטגוריות — וכל משחק נפתח בתוך מסגרת (iframe) בדף שלו. ככה אפשר להוסיף מאות משחקים בלי לכתוב אף משחק בעצמנו.</p>
-      <h2>שני סוגי משחקים</h2>
+      <h2>מאיפה המשחקים</h2>
       <ul>
-        <li><b>משחקים שיושבים אצלנו</b> — משחקי קוד פתוח מ-GitHub שהרישיון שלהם מתיר הפצה. הקבצים שלהם בתיקייה <code>games/</code>, והרשימה ב-<code>data/games.js</code>.</li>
-        <li><b>משחקים מרשת הפצה</b> — רוב המשחקים באתר. GameMonetize מציעה אלפי משחקי HTML5 שאתרים מורשים להטמיע בחינם. המשחק נשאר על השרתים שלהם, ואנחנו רק מציגים אותו. הסקריפט <code>scripts/update-games.mjs</code> מוריד את הרשימה ל-<code>data/external-games.js</code>.</li>
+        <li><b>משחקים שיושבים אצלנו</b> — המשחקים המקוריים של gogli ומשחקי קוד פתוח מ-GitHub שהרישיון שלהם מתיר הפצה. הקבצים בתיקייה <code>games/</code>, והרשימה ב-<code>data/games.js</code>.</li>
+        <li><b>Playgama</b> — להיטים ומשחקים פופולריים, מוטמעים עם מזהה השותף של gogli. הרשימה ב-<code>data/playgama.js</code> (נוצרת ע"י <code>scripts/update-playgama.mjs</code>).</li>
+        <li><b>GameMonetize</b> — עוד מאות משחקי HTML5 שאתרים מורשים להטמיע בחינם. הרשימה ב-<code>data/external-games.js</code> (נוצרת ע"י <code>scripts/update-games.mjs</code>).</li>
       </ul>
+      <p>משחקי Playgama ו-GameMonetize נשארים על השרתים של הרשתות, ואנחנו רק מציגים אותם.</p>
       <h2>להוסיף משחקים מ-GameMonetize</h2>
       <ol>
         <li>מתקינים <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a> (גרסה 18 ומעלה).</li>
@@ -152,7 +154,7 @@
       <h2>להעלות לאינטרנט</h2>
       <p>האתר הוא קבצים סטטיים בלבד, אז אפשר להעלות אותו בחינם ל-GitHub Pages, Netlify או Cloudflare Pages — פשוט מעלים את כל התיקייה.</p>
       <h2>כסף מפרסומות</h2>
-      <p>Poki מרוויחה מפרסומות שמוצגות בתוך המשחקים. אצלנו, משחקי GameMonetize כבר מגיעים עם פרסומות משלהם. כדי לקבל חלק מהרווח, נרשמים כ-publisher ב-GameMonetize או ב-GameDistribution ומשתמשים בקוד ההטמעה שהם נותנים לאתר שלכם.</p>
+      <p>Poki מרוויחה מפרסומות שמוצגות בתוך המשחקים. אצלנו, משחקי Playgama מוטמעים עם מזהה השותף של gogli, כך שחלק מההכנסות מהפרסומות שלהם נזקף לחשבון השותף. משחקי GameMonetize מגיעים עם פרסומות משלהם, ובלי חשבון publisher שם הם לא מכניסים לנו כסף.</p>
     </article></div>`;
   }
 
@@ -165,7 +167,13 @@
       <table><thead><tr><th>משחק</th><th>יוצר</th><th>רישיון</th></tr></thead><tbody>
       ${LOCAL.map(g => `<tr><td><a href="${link(g)}">${esc(g.title)}</a></td><td><a href="${esc(g.repo)}" target="_blank" rel="noopener">${esc(g.author)}</a></td><td>${esc(g.license)}</td></tr>`).join("")}
       </tbody></table>
-      ${EXT.length ? `<p>בנוסף, ${EXT.length} משחקים מוטמעים מ-<a href="https://gamemonetize.com" target="_blank" rel="noopener">GameMonetize</a> ונשארים על השרתים שלה.</p>` : ""}
+      ${(() => {
+        const pg = EXT.filter(g => g.author === "Playgama").length, gm = EXT.filter(g => g.author === "GameMonetize").length;
+        const parts = [];
+        if (pg) parts.push(`${pg} משחקים מ-<a href="https://playgama.com" target="_blank" rel="noopener">Playgama</a>`);
+        if (gm) parts.push(`${gm} משחקים מ-<a href="https://gamemonetize.com" target="_blank" rel="noopener">GameMonetize</a>`);
+        return parts.length ? `<p>בנוסף מוטמעים באתר ${parts.join(" ו-")}. המשחקים האלה נשארים על השרתים של הרשתות, ואנחנו רק מציגים אותם.</p>` : "";
+      })()}
     </article></div>`;
   }
 
